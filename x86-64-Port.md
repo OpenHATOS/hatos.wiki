@@ -1,0 +1,187 @@
+# Running HATOS on Kudzu-class x86-64 hardware
+
+Research snapshot, December 6, 2026.
+
+Start with **HATOS userspace on upstream x86-64 Linux** in a remote QEMU/KVM
+guest. Use the same userspace image to bring up a separate **bare-metal HATOS
+Rust kernel** on virtual PC hardware. Test Kudzu's native peripherals last, on
+a spare comparable PC if possible. A desktop that meets the first milestone
+can run with CPU rendering and a firmware framebuffer. Native NVIDIA modesetting
+and hardware acceleration are separate milestones.
+
+## GitHub tracking
+
+The [x86-64 HATOS port milestone](https://github.com/kerryhatcher/hatos/milestone/15)
+tracks the work from virtual bring-up to physical validation.
+
+| Work | Issue |
+| --- | --- |
+| Full x86-64 userspace on Linux, remote KVM, OVMF disk boot, and GUI | [#184](https://github.com/kerryhatcher/hatos/issues/184) |
+| x86-64 bare-metal Rust kernel and Linux userspace ABI | [#185](https://github.com/kerryhatcher/hatos/issues/185) |
+| Kudzu-class hardware and RTX 3060 validation | [#186](https://github.com/kerryhatcher/hatos/issues/186) |
+
+Shared kernel test work is tracked in the
+[POSIX conformance milestone](https://github.com/kerryhatcher/hatos/milestone/1)
+and the [Linux ABI tests milestone](https://github.com/kerryhatcher/hatos/milestone/10).
+See [#92](https://github.com/kerryhatcher/hatos/issues/92) for the conformance
+harness, [#107](https://github.com/kerryhatcher/hatos/issues/107) for comparing
+Linux and Rust guests, and [#140](https://github.com/kerryhatcher/hatos/issues/140)
+for existing signal-frame work. The
+[XP8 virtual-device issue](https://github.com/kerryhatcher/hatos/issues/171)
+documents a related QEMU fixture approach.
+
+## Target hardware
+
+| Component | Observed on Kudzu | Implication |
+| --- | --- | --- |
+| CPU and firmware | Ryzen 7 5800X, 8 cores / 16 threads, AMD-V, about 62 GiB visible to Linux. MSI MPG X570 GAMING EDGE WIFI per DMI, firmware 1.D0. Linux booted in UEFI mode with Secure Boot disabled. | Use baseline x86-64 binaries, UEFI and ACPI. Test SMP separately from single-vCPU bring-up. |
+| Display and HDMI audio | EVGA GeForce RTX 3060 GA106 `10de:2503`, audio `10de:228e`. The card is Kudzu's active boot VGA device and Linux uses the NVIDIA driver. Both functions share IOMMU group 27. | Use OVMF graphics in the VM. Do GPU passthrough only on a test host with an independent display or headless management and a spare target GPU. |
+| Storage | Samsung 970 EVO and 980 PRO NVMe, AMD and ASMedia AHCI, USB media | Boot from an image file first. Use emulated NVMe to test the controller protocol, then use a dedicated USB SSD for the first physical boot. |
+| Input | AMD PCI xHCI controllers | Use virtual USB keyboard and mouse for the Linux lane. Physical input on the Rust kernel requires a PC xHCI driver and USB enumeration. |
+| Network | Realtek `10ec:8168` wired NIC (Linux `r8169`) and Intel AC 3168 `8086:24fb` (Linux `iwlwifi`) | Use virtio-net in QEMU. Prioritize wired Ethernet on hardware. Wi-Fi adds firmware and configuration work. |
+| Audio | AMD and NVIDIA HD Audio controllers | Defer audio from the first boot. The Pi's PWM and HDMI audio drivers do not cover these controllers. |
+
+## Build and boot milestones
+
+1. **Headless HATOS on Linux.** Parameterize the guest package build and
+   initramfs staging for `x86_64-unknown-linux-musl`. Include the guest tools
+   and isolated `hatosctl` build. Give each architecture its own output and
+   cache paths and verify ELF machine, interpreter and native libraries for
+   every guest payload. Build an x86 `bzImage` from the pinned Linux
+   submodule using a repo-owned config fragment and separate output directory.
+   Enable initramfs, serial console, devtmpfs, proc/sysfs, ext4 and PCI virtio
+   devices. Boot HATOS PID 1 with `console=ttyS0`, then verify the regular
+   console, storage, network and SSH units. `hatos-net` currently applies
+   QEMU user networking's fixed IPv4 settings, so add DHCP or explicit
+   configuration for a physical LAN or a libvirt network. Replace hard-coded
+   `/dev/ttyAMA0` diagnostic paths with a PC-compatible console path.
+   [QEMU direct Linux boot](https://www.qemu.org/docs/master/system/linuxboot.html)
+2. **Graphical HATOS on Linux.** Keep the existing Wayland and Iced layers.
+   The current output maps a fixed 1024×768, two-bytes-per-pixel buffer with
+   a 2048-byte stride at `/dev/fb0`. Query and validate geometry, pitch
+   and pixel format before mapping, then convert from the compositor's
+   software buffer as needed. Test Linux simpledrm with fbdev emulation
+   over the EFI framebuffer, or add a DRM/KMS dumb-buffer backend for 2D
+   virtio-gpu and native KMS. Exercise keyboard and mouse input, app switching,
+   and display updates. Boot the resulting image from a FAT EFI System
+   Partition with a Linux EFI stub plus loader or a unified kernel image.
+   Use a fresh OVMF variable store to test removable-media boot discovery
+   independently of QEMU's direct kernel loading.
+   [QEMU virtio-gpu](https://www.qemu.org/docs/master/system/devices/virtio/virtio-gpu.html)
+3. **Bare-metal HATOS on virtual PC hardware.** Build a UEFI loader for
+   `x86_64-unknown-uefi` and an ELF kernel for `x86_64-unknown-none`. Pass
+   the UEFI memory map, ACPI RSDP, framebuffer geometry and initramfs to the
+   kernel and exit boot services. Replace the ARM startup and exception
+   paths with x86 page tables, GDT/IDT/TSS, ring-3 entry, interrupt and timer
+   handling, context switching, TLS and extended CPU state. Implement the
+   x86-64 Linux syscall numbers, registers, return and signal conventions,
+   and admit `EM_X86_64` ELF with the required initial stack and auxv.
+   Audit architecture assumptions across the scheduler, VM, VFS and ioctl
+   boundaries. Start with one CPU, serial and an in-memory root, then add
+   SMP, PCI discovery and virtio block/net. Use GOP for the first software
+   scanout and add a virtual input path before a desktop milestone. Keep
+   existing Pi checks and smoke tests alongside the x86 jobs.
+   [Rust bare-metal target](https://doc.rust-lang.org/rustc/platform-support/x86_64-unknown-none.html)
+   [Rust UEFI target](https://doc.rust-lang.org/rustc/platform-support/unknown-uefi.html)
+4. **Physical boot and NVIDIA.** Under Linux, build in or package drivers
+   and firmware for the actual controllers, starting with USB, NVMe and
+   wired Ethernet. On the bare-metal Rust lane, ACPI/PCIe, xHCI, NVMe and
+   Realtek support are independent driver work. Try the RTX 3060's UEFI
+   GOP output with CPU rendering first. It can supply an initial mode
+   but exposes no native modesetting, hotplug, or acceleration after the
+   firmware handoff. For Linux native KMS, evaluate Nouveau and GA106 GSP
+   firmware, with Mesa NVK/Zink only if accelerated rendering is required.
+   NVIDIA's open kernel modules still depend on Linux interfaces and matching
+   GSP firmware and NVIDIA userspace. Those modules do not run on the HATOS
+   kernel, and any NVIDIA userspace integration would need its own library
+   compatibility and packaging work. Native NVIDIA support on the Rust
+   kernel is a separate driver and graphics ABI project.
+   [Linux Nouveau documentation](https://dri.freedesktop.org/docs/drm/gpu/nouveau.html)
+   [Mesa NVK](https://docs.mesa3d.org/drivers/nvk.html)
+   [NVIDIA open kernel modules](https://github.com/NVIDIA/open-gpu-kernel-modules/)
+
+## Experimental Rust NVIDIA drivers
+
+The December 2026 coverage concerns `nvdriver`, Eric Hartford and
+contributors' out-of-tree Linux module (`nvidia_rs.ko`). Its MIT-licensed
+Rust core is `no_std` and links through a Linux C shim. On Ampere it uses
+NVIDIA GSP firmware and targets compatibility with NVIDIA's existing
+userspace. The headline V100 bandwidth result used a higher HBM2 clock
+and does not predict RTX 3060 performance.
+[Upstream source](https://github.com/nvdriver/nvdriver)
+[Release notes](https://github.com/nvdriver/nvdriver/releases)
+
+- A community report on commit `40b15f12` verified GSP boot, telemetry,
+  `nvidia-smi`, basic CUDA and teardown on an MSI GA106 RTX 3060
+  (`10de:2504`). Kudzu uses the EVGA `10de:2503`. The report did not
+  establish native display output. A separate GA106 issue records a hard
+  freeze and subsequent mixed display and reboot results.
+  [CUDA field report](https://github.com/nvdriver/nvdriver/issues/655)
+  [GA106 freeze and follow-ups](https://github.com/nvdriver/nvdriver/issues/164)
+- The upstream desktop demonstration used an RTX 3080 Ti and bridged to
+  NVIDIA's stock modeset and DRM modules. GA106 R620 Vulkan/OpenGL and
+  SR-IOV changes were reported in development branches. Both original PRs
+  were closed without merge as the changes were split for review. Keep
+  consumer vGPU outside the lab's dependencies.
+  [Desktop demonstration](https://github.com/nvdriver/nvdriver#what-it-does-today)
+  [GA106 rendering PR](https://github.com/nvdriver/nvdriver/pull/363)
+  [GA106 vGPU PR](https://github.com/nvdriver/nvdriver/pull/364)
+- Nova is the separate upstream Rust-for-Linux effort. Nova-Core handles
+  device and GSP communication, and Nova-DRM provides the Linux graphics
+  interface. Both are references for how to separate GPU initialization
+  from display. For a native HATOS port, either codebase would need a new
+  platform layer for PCI resources and MMIO, DMA and interrupts, firmware
+  loading and scheduling, then a display path that HATOS can use.
+  [Nova architecture](https://rust-for-linux.com/nova-gpu-driver)
+
+Keep firmware scanout and software rendering as the first display
+milestone. To evaluate `nvdriver`, use a disposable full Linux guest with
+whole-device VFIO on a separate host with a spare GA106, a virtual console,
+and a monitor on the card's output. Pin the driver commit, guest kernel,
+GSP firmware and userspace versions. Check cold boot and reset, GSP
+initialization, monitor detection, modesetting and scanout separately
+from compute. Confirm any promising result against the stock Linux stack
+on the same card before considering HATOS packaging.
+[Community VFIO lab proposal](https://github.com/nvdriver/nvdriver/issues/630)
+
+## Remote virtual lab
+
+| Tool | Role |
+| --- | --- |
+| QEMU/KVM with Q35 and OVMF | Primary development and CI path on a spare Linux x86-64 host. Run serial smoke tests headlessly. Begin with 2 vCPUs and 2–4 GiB for the integration VM, then size from measurements. Use a named CPU model for repeatability and `-cpu host` on an AMD test host to exercise its CPU features. QEMU's `EPYC-Milan-v1` is a Zen 3-class profile worth evaluating where the host supports it. It does not reproduce a Ryzen 5800X or X570 board. [QEMU CPU profiles](https://www.qemu.org/docs/master/system/qemu-cpu-models.html) |
+| QEMU TCG | Portable, slower fallback for early boot and kernel debugging where KVM is unavailable. Use a separate CPU profile. Run timing and SMP acceptance on KVM and hardware. [QEMU invocation](https://www.qemu.org/docs/master/system/invocation.html) |
+| libvirt over SSH | Use for persistent VM management and remote serial or graphical access. `qemu+ssh://lab-host/system` is the URI shape. A host already running Proxmox can provide the managed console and VM lifecycle for the same QEMU/KVM approach. [libvirt remote access](https://libvirt.org/remote.html) |
+| VFIO on a separate host | Test the real GA106 and HDMI audio functions, or a spare NIC or NVMe controller, once virtual paths work. Check IOMMU group ownership and device reset behavior. The guest sees the assigned hardware, but the firmware and motherboard still differ from Kudzu. [Linux VFIO](https://docs.kernel.org/driver-api/vfio.html) |
+
+Build on the remote host or CI and transfer the kernel, initramfs and image
+as versioned artifacts. Keep one immutable base disk, a disposable qcow2
+overlay per run, and independent writable OVMF vars. Start with QEMU user
+networking and an SSH port bound to loopback on the VM host. Reach it and the
+graphical console through SSH, and collect serial logs and screenshots with
+each run. The first image should have no host disk or host device attached.
+A cloud VM is suitable for builds and TCG. For KVM on a cloud VM, verify
+nested virtualization and usable `/dev/kvm` before choosing a provider.
+[QEMU disk formats and overlays](https://www.qemu.org/docs/master/system/qemu-block-drivers.html)
+
+Before booking Kudzu, require repeatable fresh OVMF disk boots, console and
+SSH, data persistence across restart, graceful shutdown, and GUI/input smoke
+tests on the kernel lane intended for hardware. Test the same image first on
+a spare UEFI machine. For the first Kudzu session, boot a dedicated external
+SSD from the one-time UEFI boot menu. Use stable labels for the HATOS disk
+and verify that the installer and runtime avoid writes to the workstation's
+internal drives. Confirm display, USB input, Ethernet and shutdown before
+looking at acceleration, Wi-Fi or audio.
+
+## Verified locally
+
+Kudzu has QEMU 11.1.3, OVMF and working KVM access. A diskless Q35 guest
+with one vCPU, 512 MiB and OVMF reached a static x86-64 musl Rust PID 1 on
+the host's Fedora Linux kernel using `-kernel` and `-initrd`. The
+installed Rust 1.100.0 toolchain also built the real `hatos-init` with
+`CARGO_TARGET_DIR=build/x86-research cargo build --locked --target x86_64-unknown-linux-musl -p hatos-init`.
+The stock binary entered its service-manager loop in the same VM with a
+minimal initramfs containing the full-system marker and an empty research
+target. Serial reported `HATOS system manager PID 1 target=research.target`.
+The probe covered direct kernel boot and PID 1 startup. The pinned Linux
+build, normal target dependencies, EFI disk boot, GUI, Rust kernel and
+physical boot remain unverified.
