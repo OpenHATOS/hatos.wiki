@@ -2,6 +2,10 @@
 
 Research snapshot, December 6, 2026.
 
+**Verified:** The stock HATOS graphical target ran on pinned Linux 7.3.7
+under QEMU/KVM with software rendering, SSH, USB input and clean
+shutdown. See the [graphical spike results](#linux-737-graphical-qemukvm-spike).
+
 Start with **HATOS userspace on upstream x86-64 Linux** in a remote QEMU/KVM
 guest. Use the same userspace image to bring up a separate **bare-metal HATOS
 Rust kernel** on virtual PC hardware. Test Kudzu's native peripherals last, on
@@ -174,6 +178,38 @@ looking at acceleration, Wi-Fi or audio.
 
 ## Verified locally
 
+### Linux 7.3.7 graphical QEMU/KVM spike
+
+Built the pinned Linux source at `c75c928bb4af` as an x86-64 `bzImage` and
+compiled the stock HATOS graphical service payload and Brush at HATOS
+`907cebf` for static x86-64 musl. QEMU 11.1.3 used Q35, KVM, two vCPUs
+and 1536 MiB. SeaBIOS direct boot with `vga=0x317` provided a Linux VESA
+framebuffer at 1024×768, RGB565 and a 2048-byte pitch. HATOS rendered
+with Iced and tiny-skia in software. The guest exposed no NVIDIA PCI
+device or DRM render node.
+
+![HATOS application launcher rendered by the x86-64 guest](https://raw.githubusercontent.com/wiki/kerryhatcher/hatos/images/x86-q35-launcher.png)
+
+- Public-key SSH through a loopback port forward reported the normal
+  graphical target with active compositor, network and SSH services.
+- The launcher passed the existing GUI pixel thresholds. A virtual USB
+  tablet opened Notes, and the virtual keyboard entered the test phrase.
+  [Notes screenshot](https://raw.githubusercontent.com/wiki/kerryhatcher/hatos/images/x86-q35-notes.png)
+- `hatosctl poweroff` powered the guest off through ACPI. The final
+  smoke run exited zero.
+
+The spike used a RAM-only root and no guest disk. The remaining work in
+[#184](https://github.com/kerryhatcher/hatos/issues/184) includes an
+OVMF/EFI disk boot, a framebuffer path for the UEFI graphics mode,
+storage persistence, and repository build and smoke recipes. The
+[USB installer design](https://github.com/kerryhatcher/hatos/wiki/x86-64-USB-Installer)
+describes a separate proposed UEFI installer path. Bare-metal Rust
+bring-up and physical hardware validation remain tracked in
+[#185](https://github.com/kerryhatcher/hatos/issues/185) and
+[#186](https://github.com/kerryhatcher/hatos/issues/186).
+
+### Earlier OVMF PID 1 probe
+
 Kudzu has QEMU 11.1.3, OVMF and working KVM access. A diskless Q35 guest
 with one vCPU, 512 MiB and OVMF reached a static x86-64 musl Rust PID 1 on
 the host's Fedora Linux kernel using `-kernel` and `-initrd`. The
@@ -182,6 +218,4 @@ installed Rust 1.100.0 toolchain also built the real `hatos-init` with
 The stock binary entered its service-manager loop in the same VM with a
 minimal initramfs containing the full-system marker and an empty research
 target. Serial reported `HATOS system manager PID 1 target=research.target`.
-The probe covered direct kernel boot and PID 1 startup. The pinned Linux
-build, normal target dependencies, EFI disk boot, GUI, Rust kernel and
-physical boot remain unverified.
+This OVMF probe covered direct kernel boot and PID 1 startup with an empty target.
