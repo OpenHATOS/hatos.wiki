@@ -21,6 +21,25 @@ Build COSMIC as an opt-in x86-64 HATOS image profile on upstream Linux. HATOS PI
 
 **Acceptance:** Cold boot the bench from the network, publish a second revision and boot it remotely, then intentionally fail the health check and recover the previous revision. Verify the running revision and retain the logs for each run. The cycle after initial setup requires no local keyboard, removable media, or on-site power cycle.
 
+#### Virtual rehearsal
+
+On December 8, 2026, QEMU Q35 and OVMF booted the pinned Linux 7.3.7
+HATOS guest by PXEv4 on a virtual virtio NIC. QEMU supplied DHCP and
+TFTP. OVMF fetched an EFI image carrying the full HATOS initramfs.
+The guest reached the graphical target and SSH, and shut down cleanly.
+The RAM-root test attached no guest disk. SSH confirmed that
+`/sys/class/block` was empty.
+
+A separate run exercised deployment and recovery with two EFI images
+and a fixed root/data disk. The host changed the published TFTP
+selection and reset the VM through QMP. SSH reported the candidate's
+unique command-line marker. A missing release produced `PXE-E23`.
+Restoring the last healthy selection and resetting restored SSH.
+
+The physical milestone still requires the Ryzen firmware, its wired
+NIC, an out-of-guest reset mechanism, and a test on the actual network.
+[PXE selection and recovery](https://github.com/OpenHATOS/hatos/issues/298#issuecomment-7531801825) · [Diskless boot](https://github.com/OpenHATOS/hatos/issues/298#issuecomment-7531875929).
+
 ### 2. Complete the reproducible x86-64 Linux guest profile
 
 Parameterize guest builds and root staging for `x86_64-unknown-linux-musl`. Use the pinned Linux source with an x86 configuration and separate build outputs. Add local build and smoke recipes for QEMU/KVM with OVMF, plus a way to build the same revision for netboot. Verify PID 1, USB input, networking, recovery console, shutdown, and storage when enabled. Reuse the x86-64 port work and track hardware results against [issue #186](https://github.com/OpenHATOS/hatos/issues/186).
