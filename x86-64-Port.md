@@ -304,3 +304,63 @@ timer marker and stop that VM.
 [VM runner](https://raw.githubusercontent.com/wiki/OpenHATOS/hatos/research/x86-uefi-rust/run.sh) ·
 [Serial verifier](https://raw.githubusercontent.com/wiki/OpenHATOS/hatos/research/x86-uefi-rust/verify.py) ·
 [UEFI Boot Services specification](https://uefi.org/specs/UEFI/2.11/07_Services_Boot_Services.html)
+
+### x86-64 Linux ABI and first HATOS init syscall
+
+The December 8, 2026 ABI experiment extended the standalone Rust UEFI
+probe with a static PIE ELF loader, a Linux-style initial stack and
+auxiliary vector, ring 3, and a diagnostic syscall entry. It runs one
+known test binary per VM and stops at its first syscall. Its fixed memory
+map is for the experiment. The production HATOS kernel has yet to adopt
+this x86-64 boot and userspace path.
+
+| Fixture | Pinned Linux 7.3.7 | Standalone Rust probe |
+| --- | --- | --- |
+| ELF entry, argc/argv and auxv | Passed | Passed the fixture's stack checks and reached `write` (1) |
+| TLS setup request | Passed | Reached `arch_prctl(ARCH_SET_FS)` (158). TLS setup unimplemented |
+| Monotonic clock | Passed | Reached `clock_gettime` (228). Clock syscall unimplemented |
+| Signal mask query | Passed | Reached `rt_sigprocmask` (14). Signal delivery and return remain unimplemented |
+| Process identity | Passed for PID 1 | Reached `getpid` (39). PID reporting, exit, and process lifecycle remain unimplemented |
+| Static musl program | Printed its success marker | Reached `arch_prctl(ARCH_SET_FS)` during startup |
+| Stock `hatos-init` at `ae414a9` | Reached the minimal `efi.target` | Entered the ELF in ring 3 and stopped at `mmap(NULL, 344, PROT_READ|PROT_WRITE, MAP_PRIVATE|MAP_ANONYMOUS, ...)` (9) |
+
+The Linux baseline ran the fixtures as init with an external initramfs.
+The six fixture pairs passed the expected marker check under QEMU/KVM.
+The full HATOS init diagnostic was confirmed under KVM with the initial
+syscall probe, then repeated under TCG with argument capture after an
+OVMF boot timed out under KVM. The observed blocker tells #185 which
+x86-64 production path to prioritize once ring 3 works: connect the
+x86 syscall entry to the VM mapping implementation, return to userspace,
+and continue measuring musl startup.
+
+To reproduce, use the Linux EFI disk fixture to build the reference
+kernel. Download the seven linked source files into `build/x86-uefi-abi/`
+and install Rust 1.100.1's x86-64 UEFI and musl targets. From the HATOS
+checkout, run:
+
+```sh
+bash build/x86-uefi-abi/build.sh
+python3 build/x86-uefi-abi/matrix.py
+```
+
+For the stock init diagnostic, build `hatos-init` for
+`x86_64-unknown-linux-musl` at `ae414a9`. Re-run the fixture build with
+`HATOS_INIT_BINARY` pointing at that binary, then run:
+
+```sh
+HATOS_QEMU_ACCEL=tcg HATOS_QEMU_CPU=max \
+  HATOS_X86_ABI_EFI="$PWD/build/x86-uefi-abi/hatos-init.efi" \
+  timeout 40 bash build/x86-uefi-abi/run.sh
+```
+
+The serial log is in the printed run directory. The fixed-layout probe
+is intended for these known fixtures in a disposable x86-64 VM.
+
+[Probe entry](https://raw.githubusercontent.com/wiki/OpenHATOS/hatos/research/x86-uefi-abi/probe.rs) ·
+[ELF and ring-3 probe](https://raw.githubusercontent.com/wiki/OpenHATOS/hatos/research/x86-uefi-abi/user.rs) ·
+[Syscall fixture](https://raw.githubusercontent.com/wiki/OpenHATOS/hatos/research/x86-uefi-abi/fixture.rs) ·
+[musl fixture](https://raw.githubusercontent.com/wiki/OpenHATOS/hatos/research/x86-uefi-abi/musl.rs) ·
+[Build script](https://raw.githubusercontent.com/wiki/OpenHATOS/hatos/research/x86-uefi-abi/build.sh) ·
+[VM runner](https://raw.githubusercontent.com/wiki/OpenHATOS/hatos/research/x86-uefi-abi/run.sh) ·
+[Comparison matrix](https://raw.githubusercontent.com/wiki/OpenHATOS/hatos/research/x86-uefi-abi/matrix.py) ·
+[Issue #205](https://github.com/OpenHATOS/hatos/issues/205)
