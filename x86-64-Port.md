@@ -411,3 +411,41 @@ serial logs in the printed run directories.
 [Kernel config](https://raw.githubusercontent.com/wiki/OpenHATOS/hatos/research/x86-efi-graphics/linux.config) ·
 [VM smoke](https://raw.githubusercontent.com/wiki/OpenHATOS/hatos/research/x86-efi-graphics/smoke.py) ·
 [Issue #201](https://github.com/OpenHATOS/hatos/issues/201)
+
+### OVMF label-based storage and recovery
+
+The HATOS root preflight originally required AArch64 ELF, so otherwise
+valid x86-64 root executables fell back to the initramfs console. With
+the native ELF machine check, pinned Linux 7.3.7 booted an ext4 root by
+`LABEL=hatos-root` and mounted `LABEL=hatos-data` writable.
+
+| Q35/OVMF TCG run | Root | Data | Result |
+| --- | --- | --- | --- |
+| SATA | `/dev/sda1` read-only | `/dev/sda2` writable | Wrote and flushed the marker, then powered off through HATOS PID 1 |
+| Same disk on virtio-blk | `/dev/vda1` read-only | `/dev/vda2` writable | Read the persisted marker and powered off |
+| Missing storage disk | Initramfs | Absent | Serial recovery answered a command and HATOS powered off |
+
+The EFI disk is separate from the disposable GPT data disk. The latter
+contains two 64 MiB ext4 partitions. The storage target runs the normal
+HATOS storage service with a fixture fstab and a serial console. The
+proof reads mount metadata and syncs the marker in the data volume.
+
+Save the five linked files into `build/x86-efi-storage/` in a checkout
+with the fix for #202. Initialize the pinned Linux submodule and install
+the x86-64 musl Rust target. Run:
+
+```sh
+bash build/x86-efi-storage/build.sh
+bash build/x86-efi-storage/disk.sh
+HATOS_QEMU_ACCEL=tcg python3 build/x86-efi-storage/smoke.py
+```
+
+Each case writes a serial log in the run directory it prints. The disk
+builder resets the disposable storage fixture before a new matrix run.
+
+[Issue #202](https://github.com/OpenHATOS/hatos/issues/202) ·
+[Kernel config](https://raw.githubusercontent.com/wiki/OpenHATOS/hatos/research/x86-efi-storage/linux.config) ·
+[Guest build](https://raw.githubusercontent.com/wiki/OpenHATOS/hatos/research/x86-efi-storage/build.sh) ·
+[Disk builder](https://raw.githubusercontent.com/wiki/OpenHATOS/hatos/research/x86-efi-storage/disk.sh) ·
+[Guest proof](https://raw.githubusercontent.com/wiki/OpenHATOS/hatos/research/x86-efi-storage/proof.rs) ·
+[VM smoke](https://raw.githubusercontent.com/wiki/OpenHATOS/hatos/research/x86-efi-storage/smoke.py)
