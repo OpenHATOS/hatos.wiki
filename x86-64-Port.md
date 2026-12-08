@@ -2,6 +2,8 @@
 
 Research snapshot, December 6, 2026.
 
+The [optional COSMIC desktop plan](COSMIC-on-Ryzen) builds on the Linux lane and makes unattended network boot its first physical milestone.
+
 **Verified:** The stock HATOS graphical target ran on pinned Linux 7.3.7
 under QEMU/KVM with software rendering, SSH, USB input and clean
 shutdown. See the [graphical spike results](#linux-737-graphical-qemukvm-spike).
