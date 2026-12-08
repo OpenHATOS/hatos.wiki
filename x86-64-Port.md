@@ -261,3 +261,46 @@ checks in #201, #202 and #184.
 [VM runner](https://raw.githubusercontent.com/wiki/OpenHATOS/hatos/research/x86-efi/run.sh) ·
 [Serial verifier](https://raw.githubusercontent.com/wiki/OpenHATOS/hatos/research/x86-efi/verify.py) ·
 [Issue #200](https://github.com/OpenHATOS/hatos/issues/200)
+
+### Bare-metal Rust UEFI handoff, page tables, and timer
+
+On December 8, 2026, a standalone freestanding Rust probe booted as
+`EFI/BOOT/BOOTX64.EFI` on one QEMU 11.1.3 Q35/KVM vCPU under OVMF. It
+obtained the EFI memory map, exited boot services, installed its own
+four-level identity map and confirmed the new CR3 by reading it back.
+A local APIC one-shot timer then entered the probe's interrupt gate
+and returned to the main Rust code. Serial evidence from the VM:
+
+```text
+HATOS x86 probe: UEFI entry
+HATOS x86 probe: ExitBootServices succeeded, map entries=0000000000000063
+HATOS x86 probe: before CR3 switch
+HATOS x86 probe: kernel CR3=000000005e2b2000
+HATOS x86 probe: resumed after local APIC timer interrupt
+```
+
+The standalone probe establishes the handoff for [#204](https://github.com/OpenHATOS/hatos/issues/204).
+It uses OVMF's low-memory EFI image and stack and a fixed xAPIC MMIO
+address. The HATOS kernel integration, userspace ABI and PID 1 boot are
+tracked in [#185](https://github.com/OpenHATOS/hatos/issues/185) and
+[#205](https://github.com/OpenHATOS/hatos/issues/205).
+
+Save the three fixture files under `build/x86-uefi-rust/`. From a HATOS
+checkout with Rust 1.100.1 and the host tools listed in the EFI disk
+probe, run:
+
+```sh
+rustup target add x86_64-unknown-uefi
+rustc --edition=2024 --target x86_64-unknown-uefi -C panic=abort -C opt-level=2 -D warnings \
+  -o build/x86-uefi-rust/BOOTX64.EFI build/x86-uefi-rust/probe.rs
+timeout 50 bash build/x86-uefi-rust/run.sh
+```
+
+Pass the printed run directory to
+`python3 build/x86-uefi-rust/verify.py` in another terminal to verify the
+timer marker and stop that VM.
+
+[Rust probe](https://raw.githubusercontent.com/wiki/OpenHATOS/hatos/research/x86-uefi-rust/probe.rs) ·
+[VM runner](https://raw.githubusercontent.com/wiki/OpenHATOS/hatos/research/x86-uefi-rust/run.sh) ·
+[Serial verifier](https://raw.githubusercontent.com/wiki/OpenHATOS/hatos/research/x86-uefi-rust/verify.py) ·
+[UEFI Boot Services specification](https://uefi.org/specs/UEFI/2.11/07_Services_Boot_Services.html)
