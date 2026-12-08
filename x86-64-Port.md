@@ -466,3 +466,29 @@ builder resets the disposable storage fixture before a new matrix run.
 [Disk builder](https://raw.githubusercontent.com/wiki/OpenHATOS/hatos/research/x86-efi-storage/disk.sh) ·
 [Guest proof](https://raw.githubusercontent.com/wiki/OpenHATOS/hatos/research/x86-efi-storage/proof.rs) ·
 [VM smoke](https://raw.githubusercontent.com/wiki/OpenHATOS/hatos/research/x86-efi-storage/smoke.py)
+
+### Reproducible Linux x86-64 HATOS guest
+
+Build and boot the full HATOS userspace with the pinned Linux kernel:
+
+```sh
+just run-x86-linux
+just smoke-x86-linux
+just smoke-x86-linux --accel tcg
+```
+
+The headless smoke ran under QEMU/KVM and QEMU/TCG on Kudzu. Each run
+booted twice through OVMF from a fresh EFI variable store. On both
+boots, the guest ran native x86-64 userspace, switched PID 1 to
+read-only ext4, mounted writable data, answered SSH, and powered off
+cleanly. The first boot checked the console target and wrote a data
+file. The second boot read the same file back. The USB tablet opened
+Notes and the USB keyboard rendered `hatosvm` on the desktop.
+
+The guest uses software scanout through simpledrm at 1024×768. The
+physical Ryzen target, unattended network boot, and COSMIC remain
+separate milestones.
+
+![HATOS Notes after USB keyboard input](images/x86-linux-notes.png)
+
+[Implementation in PR #305](https://github.com/OpenHATOS/hatos/pull/305).
