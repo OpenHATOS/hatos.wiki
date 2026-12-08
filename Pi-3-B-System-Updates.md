@@ -27,8 +27,10 @@ hatosctl update status
 ```
 
 The confirmation window defaults to 120 seconds after kernel watchdog handoff.
-Fetch time depends on the wired connection and SD card. The generation 5 bench
-fetch, including verification and readback, took about 15 minutes.
+Fetch time depends on the wired connection and SD card. Generation 8 took
+about 19 minutes to download, verify, and stage on the physical bench. The
+client resumed one interrupted transfer. For a live demo, stage the release
+before the presentation, then start with `hatosctl update trial`.
 [Public demo channel](https://updates.openhatos.org/channels/demo/rpi3b/ab1.json)
 
 If a trial hangs, the watchdog returns the Pi to the previous confirmed slot.
@@ -37,6 +39,15 @@ stays in place after rollback. The boot selector, Pi firmware, device tree and
 FAT partition are installed during provisioning. Use serial recovery for boot
 files. [Full update guide](https://github.com/OpenHATOS/hatos/blob/main/docs/system-updates.md) ·
 [Serial recovery](https://github.com/OpenHATOS/hatos/blob/main/docs/uboot-network.md)
+
+## Physical verification
+
+The Pi booted the signed release, confirmed a healthy trial, and preserved its
+SSH identity and shared data through reboot and explicit rollback. The watchdog
+returned to slot A after a hanging trial. Power-cut tests covered staging, the
+consumed trial, and a running trial before confirmation. Generation 8 reached
+SSH with the watchdog armed and fell back when the confirmation window expired.
+[Bench evidence](https://github.com/OpenHATOS/hatos/blob/main/docs/system-updates.md#acceptance-checks)
 
 ## Managed signing keys
 
