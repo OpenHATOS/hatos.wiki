@@ -221,3 +221,43 @@ The stock binary entered its service-manager loop in the same VM with a
 minimal initramfs containing the full-system marker and an empty research
 target. Serial reported `HATOS system manager PID 1 target=research.target`.
 This OVMF probe covered direct kernel boot and PID 1 startup with an empty target.
+
+### OVMF EFI disk boot to HATOS PID 1
+
+On December 8, 2026, QEMU 11.1.3 with Q35/KVM and fresh OVMF variables
+booted the pinned Linux 7.3.7 EFI-stub kernel (`c75c928bb4af`) from the
+fallback path `EFI/BOOT/BOOTX64.EFI` on a disposable SATA disk. The disk
+was 128 MiB with a GPT and a 126 MiB FAT32 EFI System Partition starting
+at LBA 2048. The kernel embedded the initramfs with static x86-64 musl
+`hatos-init` built at `692a959`. Serial showed:
+
+```text
+BdsDxe: starting Boot0002 "UEFI QEMU HARDDISK QM00001 "
+Kernel command line: console=ttyS0 rdinit=/init hatos.target=efi.target panic=5
+HATOS system manager PID 1 target=efi.target
+```
+
+To reproduce, check out HATOS at `692a959` and initialize its pinned
+Linux submodule. Download the four fixture files into `build/x86-efi/`
+in the project checkout. Install the x86-64 musl Rust target for that
+checkout's toolchain. The runner uses QEMU x86-64, KVM, OVMF, sfdisk,
+dosfstools and mtools. Set `OVMF_DIR` if the firmware files are installed
+elsewhere.
+
+```sh
+bash build/x86-efi/build.sh
+timeout 50 bash build/x86-efi/run.sh
+```
+
+In another terminal, pass the run directory printed by the runner to
+`python3 build/x86-efi/verify.py`. The verifier waits for the PID 1 marker
+and stops that VM over its per-run QMP socket. The runner supplies the EFI
+disk and firmware drives to QEMU. The probe's service target is empty.
+Graphics, persistent storage and the normal service set have their own
+checks in #201, #202 and #184.
+
+[Kernel configuration](https://raw.githubusercontent.com/wiki/OpenHATOS/hatos/research/x86-efi/linux.config) ·
+[Build fixture](https://raw.githubusercontent.com/wiki/OpenHATOS/hatos/research/x86-efi/build.sh) ·
+[VM runner](https://raw.githubusercontent.com/wiki/OpenHATOS/hatos/research/x86-efi/run.sh) ·
+[Serial verifier](https://raw.githubusercontent.com/wiki/OpenHATOS/hatos/research/x86-efi/verify.py) ·
+[Issue #200](https://github.com/OpenHATOS/hatos/issues/200)
