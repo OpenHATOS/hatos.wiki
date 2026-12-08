@@ -364,3 +364,50 @@ is intended for these known fixtures in a disposable x86-64 VM.
 [VM runner](https://raw.githubusercontent.com/wiki/OpenHATOS/hatos/research/x86-uefi-abi/run.sh) ·
 [Comparison matrix](https://raw.githubusercontent.com/wiki/OpenHATOS/hatos/research/x86-uefi-abi/matrix.py) ·
 [Issue #205](https://github.com/OpenHATOS/hatos/issues/205)
+
+### HATOS desktop via OVMF simpledrm at two resolutions
+
+The December 8, 2026 graphics experiment booted pinned Linux 7.3.7 from
+a disposable EFI disk in QEMU/Q35 with OVMF and TCG. The EFI stub
+selected each GOP mode using `video=efifb:WIDTHxHEIGHT-32`. Linux
+simpledrm exposed a truecolor `/dev/fb0` through fbdev emulation. The
+experimental adapter queried the Linux fbdev fixed and variable
+attributes and checked mapped length against reported framebuffer memory.
+
+| GOP mode | Pixel format | Pitch | Visible mapping | Evidence |
+| --- | --- | --- | --- | --- |
+| 1024×768 | XRGB8888 | 4096 B | 3,145,728 B | [Launcher](https://raw.githubusercontent.com/wiki/OpenHATOS/hatos/images/x86-ovmf-1024x768-launcher.png) · [Notes typed](https://raw.githubusercontent.com/wiki/OpenHATOS/hatos/images/x86-ovmf-1024x768-notes-typed.png) |
+| 1280×800 | XRGB8888 | 5120 B | 4,096,000 B | [Launcher](https://raw.githubusercontent.com/wiki/OpenHATOS/hatos/images/x86-ovmf-1280x800-launcher.png) · [Notes typed](https://raw.githubusercontent.com/wiki/OpenHATOS/hatos/images/x86-ovmf-1280x800-notes-typed.png) |
+
+At each mode HATOS PID 1 launched the compositor and Iced launcher, and
+the virtual USB tablet opened Notes. Keyboard input visibly changed the
+text area. The adapter preserves the current 1024×768 RGB565 Wayland
+canvas, scales it to the physical mode using nearest-neighbor sampling,
+and expands to XRGB8888 on each presentation. This proves the simpledrm
+path. The fixed RGB565 production framebuffer mapping still needs a
+mode-aware backend for UEFI, and the prototype copies the whole frame
+and stretches non-4:3 modes. The integration belongs in #184. No GPU
+acceleration or physical target was involved.
+
+To reproduce, use a HATOS checkout at `de19d10` with the pinned Linux
+submodule initialized. Save the four fixture files under
+`build/x86-efi-graphics/`. The archived source copy keeps the spike
+patch separate from the checkout.
+
+```sh
+mkdir -p build/x86-efi-graphics/src
+git archive HEAD | tar -x -C build/x86-efi-graphics/src
+(cd build/x86-efi-graphics/src && patch -p1 < ../compositor.patch)
+rustup target add x86_64-unknown-linux-musl
+bash build/x86-efi-graphics/build.sh
+python3 build/x86-efi-graphics/smoke.py
+```
+
+The smoke prints the actual queried modes and retains screenshots and
+serial logs in the printed run directories.
+
+[Adapter patch](https://raw.githubusercontent.com/wiki/OpenHATOS/hatos/research/x86-efi-graphics/compositor.patch) ·
+[Build fixture](https://raw.githubusercontent.com/wiki/OpenHATOS/hatos/research/x86-efi-graphics/build.sh) ·
+[Kernel config](https://raw.githubusercontent.com/wiki/OpenHATOS/hatos/research/x86-efi-graphics/linux.config) ·
+[VM smoke](https://raw.githubusercontent.com/wiki/OpenHATOS/hatos/research/x86-efi-graphics/smoke.py) ·
+[Issue #201](https://github.com/OpenHATOS/hatos/issues/201)

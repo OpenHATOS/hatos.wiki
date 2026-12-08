@@ -1,0 +1,170 @@
+--- a/crates/hatos-compositor/src/framebuffer.rs
++++ b/crates/hatos-compositor/src/framebuffer.rs
+@@ -1,29 +1,144 @@
+-use hatos_graphics::FRAME_BYTES;
+-use std::fs::File;
+-use std::{fs::OpenOptions, io};
++//! Experimental OVMF simpledrm fbdev scanout adapter.
++use hatos_graphics::{FRAME_BYTES, HEIGHT, STRIDE, WIDTH};
++use std::{
++    fs::{File, OpenOptions},
++    io,
++    os::fd::AsRawFd,
++};
++
++#[repr(C)]
++#[derive(Default)]
++struct FbFixed {
++    id: [u8; 16],
++    smem_start: usize,
++    smem_len: u32,
++    kind: u32,
++    type_aux: u32,
++    visual: u32,
++    pan_steps: [u16; 3],
++    line_length: u32,
++    mmio_start: usize,
++    mmio_len: u32,
++    accel: u32,
++    capabilities: u16,
++    reserved: [u16; 2],
++}
++
++#[repr(C)]
++#[derive(Default, PartialEq)]
++struct Bitfield {
++    offset: u32,
++    length: u32,
++    msb_right: u32,
++}
++
++#[repr(C)]
++#[derive(Default)]
++struct FbVariable {
++    xres: u32,
++    yres: u32,
++    xres_virtual: u32,
++    yres_virtual: u32,
++    xoffset: u32,
++    yoffset: u32,
++    bits_per_pixel: u32,
++    grayscale: u32,
++    red: Bitfield,
++    green: Bitfield,
++    blue: Bitfield,
++    transparency: Bitfield,
++    rest: [u32; 20],
++}
+
+-/// Fixed-size, coherent framebuffer mapping for the built-in QEMU display.
+ pub struct Framebuffer {
+     _device: File,
+-    pub bytes: memmap2::MmapMut,
++    pub bytes: Vec<u8>,
++    map: memmap2::MmapMut,
++    width: usize,
++    height: usize,
++    pitch: usize,
+ }
++
+ impl Framebuffer {
+     #[expect(
+         unsafe_code,
+-        reason = "The fixed QEMU simplefb device is stable for the compositor lifetime"
++        reason = "Query Linux fbdev and map the validated visible framebuffer"
+     )]
+     pub fn open() -> io::Result<Self> {
++        unsafe extern "C" {
++            fn ioctl(fd: i32, request: usize, ...) -> i32;
++        }
+         let device = OpenOptions::new().read(true).write(true).open("/dev/fb0")?;
+-        // SAFETY: This target's built-in simplefb memory is a fixed FRAME_BYTES region,
+-        // cannot be truncated or hot-unplugged, and the device handle is retained.
+-        let bytes = unsafe {
+-            memmap2::MmapOptions::new()
+-                .len(FRAME_BYTES)
+-                .map_mut(&device)?
++        let mut fixed = FbFixed::default();
++        let mut mode = FbVariable::default();
++        // SAFETY: The two output objects have the matching Linux fbdev ioctl layouts.
++        if unsafe { ioctl(device.as_raw_fd(), 0x4602, &raw mut fixed) } < 0
++            || unsafe { ioctl(device.as_raw_fd(), 0x4600, &raw mut mode) } < 0
++        {
++            return Err(io::Error::last_os_error());
++        }
++        let native_channel = |offset| Bitfield {
++            offset,
++            length: 8,
++            msb_right: 0,
+         };
++        let width = mode.xres as usize;
++        let height = mode.yres as usize;
++        let pitch = fixed.line_length as usize;
++        let size = pitch
++            .checked_mul(height)
++            .filter(|n| *n <= fixed.smem_len as usize);
++        let size = size
++            .filter(|_| {
++                width > 0
++                    && height > 0
++                    && width <= 4096
++                    && height <= 4096
++                    && pitch >= width * 4
++                    && mode.xoffset == 0
++                    && mode.yoffset == 0
++                    && mode.bits_per_pixel == 32
++                    && mode.grayscale == 0
++                    && fixed.kind == 0
++                    && fixed.visual == 2
++                    && mode.red == native_channel(16)
++                    && mode.green == native_channel(8)
++                    && mode.blue == native_channel(0)
++            })
++            .ok_or_else(|| {
++                io::Error::other("unsupported OVMF framebuffer geometry or pixel format")
++            })?;
++        eprintln!("UEFI FRAMEBUFFER: {width}x{height} XRGB8888 pitch={pitch} mapped={size}");
++        // SAFETY: The framebuffer device stays open and the visible size is
++        // bounded by the driver's reported memory length.
++        let map = unsafe { memmap2::MmapOptions::new().len(size).map_mut(&device)? };
+         Ok(Self {
+             _device: device,
+-            bytes,
++            bytes: vec![0; FRAME_BYTES],
++            map,
++            width,
++            height,
++            pitch,
+         })
+     }
++
++    pub fn submit(&mut self) {
++        for y in 0..self.height {
++            let input = &self.bytes[y * HEIGHT / self.height * STRIDE..][..STRIDE];
++            let output = &mut self.map[y * self.pitch..][..self.width * 4];
++            for (x, pixel) in output.chunks_exact_mut(4).enumerate() {
++                let index = x * WIDTH / self.width * 2;
++                let rgb = u16::from_le_bytes([input[index], input[index + 1]]);
++                let red = (rgb >> 11) as u8;
++                let green = ((rgb >> 5) & 63) as u8;
++                let blue = (rgb & 31) as u8;
++                pixel.copy_from_slice(&[
++                    (blue << 3) | (blue >> 2),
++                    (green << 2) | (green >> 4),
++                    (red << 3) | (red >> 2),
++                    0,
++                ]);
++            }
++        }
++    }
+ }
+--- a/crates/hatos-compositor/src/main.rs
++++ b/crates/hatos-compositor/src/main.rs
+@@ -212,6 +212,7 @@
+             state.pointer,
+             &state.magnifier,
+         )?;
++        fb.submit();
+         state.cursor_drawn = state.pointer;
+         // Always drain so pending entries do not pile up when export is off.
+         for finished in state.latency.presented(hatos_otel::monotonic_ns()) {
