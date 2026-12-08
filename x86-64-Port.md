@@ -365,6 +365,23 @@ is intended for these known fixtures in a disposable x86-64 VM.
 [Comparison matrix](https://raw.githubusercontent.com/wiki/OpenHATOS/hatos/research/x86-uefi-abi/matrix.py) ·
 [Issue #205](https://github.com/OpenHATOS/hatos/issues/205)
 
+### Repository Rust kernel boots static x86-64 musl init
+
+Run `just smoke-x86-rust-uefi` with QEMU x86-64, OVMF, mtools, dosfstools
+and the Rust `x86_64-unknown-uefi` and `x86_64-unknown-linux-musl` targets.
+The recipe builds the experimental kernel, boots a static musl fixture as
+PID 1 and checks a serial result and a zero exit. The fixture checks the
+first byte of an anonymous mapping, writes to it and reads the result back.
+The smoke leaves a per-run serial log under `build/x86-rust-kernel/`.
+
+Stock HATOS PID 1 and the desktop remain follow-up work. The smoke
+checks the fixture under the kernel merged in PR #304. Further startup
+diagnostics and the procfs prototype are recorded in the port issue.
+
+[PR #304](https://github.com/OpenHATOS/hatos/pull/304) ·
+[Kernel port #185](https://github.com/OpenHATOS/hatos/issues/185) ·
+[Desktop smoke #299](https://github.com/OpenHATOS/hatos/issues/299).
+
 ### HATOS desktop via OVMF simpledrm at two resolutions
 
 The December 8, 2026 graphics experiment booted pinned Linux 7.3.7 from
