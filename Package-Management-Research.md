@@ -1,5 +1,7 @@
 # Package management research for HATOS
 
+The seven follow-up experiments and their remaining acceptance checks are documented in the [packaging spike reports](Packaging-Spike-Reports).
+
 ## Recommendation
 
 Keep the base OS on the existing signed A/B update path. Build an APT/DNF-style package interface for optional applications, with Alpine-style tracking of explicitly requested packages and Nix-style switching between complete app generations. Start with first-party, statically linked applications. Prototype APK as a reuse candidate against the same app lifecycle before committing to a custom archive format or resolver.
