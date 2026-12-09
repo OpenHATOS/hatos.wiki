@@ -492,3 +492,23 @@ separate milestones.
 ![HATOS Notes after USB keyboard input](images/x86-linux-notes.png)
 
 [Implementation in PR #305](https://github.com/OpenHATOS/hatos/pull/305).
+
+### Reproducible Rust x86-64 HATOS desktop
+
+Run `just run-x86-rust-desktop` to build and open the stock HATOS desktop in
+OVMF QEMU. Run `just smoke-x86-rust-desktop` for a headless boot that verifies
+PID 1 reaches `graphical.target`, captures the launcher, opens Notes with the
+virtual mouse, and verifies that typed text appears in the editor. Find the
+serial log and screenshots in the reported `build/x86-rust-desktop/` guest
+directory.
+
+The test uses the x86-64 bare-metal Rust kernel, a static musl guest and a
+RAM-only root. The existing compositor uses OVMF fbdev output and polled PS/2
+keyboard and mouse events. The verified VM path uses one TCG vCPU and
+cooperative scheduling. The Linux guest also verifies persistent ext4 data
+and SSH. Those capabilities and physical Ryzen testing remain outside the
+verified Rust desktop lane.
+
+![HATOS Notes after PS/2 input on the Rust kernel](images/x86-rust-notes.png)
+
+[Implementation in PR #312](https://github.com/OpenHATOS/hatos/pull/312).
