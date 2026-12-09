@@ -1,5 +1,7 @@
 # Packaging spike reports
 
+The [Hat Rack RFC](Hat-Rack-RFC) specifies the proposed app packaging and activation workflow.
+
 These experiments informed the proposed HATOS package system. [Package management research](Package-Management-Research) · [Packaging milestone](https://github.com/OpenHATOS/hatos/milestone/19) · [Tracking issue #338](https://github.com/OpenHATOS/hatos/issues/338)
 
 | Issue | Report | Outcome |

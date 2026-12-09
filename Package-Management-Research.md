@@ -1,5 +1,7 @@
 # Package management research for HATOS
 
+The [Hat Rack RFC](Hat-Rack-RFC) specifies the proposed app packaging and activation workflow.
+
 The seven follow-up experiments and their remaining acceptance checks are documented in the [packaging spike reports](Packaging-Spike-Reports).
 
 ## Recommendation

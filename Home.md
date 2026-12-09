@@ -9,3 +9,4 @@
 - [Pi 3 B system updates](Pi-3-B-System-Updates)
 - [Package management research](Package-Management-Research) — Linux package manager tradeoffs and a proposed HATOS app installation model.
 - [Packaging spike reports](Packaging-Spike-Reports) — Results from the seven package management experiments.
+- [Hat Rack RFC](Hat-Rack-RFC) — Proposed specification for the `rack` app package manager.
