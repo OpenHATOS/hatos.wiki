@@ -512,3 +512,19 @@ verified Rust desktop lane.
 ![HATOS Notes after PS/2 input on the Rust kernel](images/x86-rust-notes.png)
 
 [Implementation in PR #312](https://github.com/OpenHATOS/hatos/pull/312).
+
+### COSMIC login and text editing on the Rust kernel in QEMU
+
+The optional COSMIC test boots the x86-64 Rust kernel and HATOS PID 1
+under QEMU/KVM with OVMF, VirtIO graphics, and 20 GiB of guest RAM. Use
+the [COSMIC VM build instructions](https://github.com/OpenHATOS/hatos/blob/b0ade0434afc82ea9dea42b8e2447ee8dc8d703a/docs/kernel-build.md#cosmic-login-and-editor-vm), then open the GTK console
+with `just run-x86-cosmic`.
+
+The COSMIC greeter authenticated the disposable user through greetd
+and PAM as UID 1001. COSMIC Text Editor opened a newly created file.
+The test typed a sentence and a newline, saved with Ctrl+S, and
+verified all 40 bytes from inside the guest.
+
+![Saved text in COSMIC on the HATOS Rust kernel](images/x86-cosmic-editor.png)
+
+[Implementation and verification in the merged PR](https://github.com/OpenHATOS/hatos/pull/349).

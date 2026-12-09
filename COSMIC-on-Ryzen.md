@@ -7,7 +7,7 @@ Build COSMIC as an opt-in x86-64 HATOS image profile on upstream Linux. HATOS PI
 ## What is established
 
 - The x86-64 QEMU/KVM spike ran HATOS PID 1, the stock HATOS desktop with software rendering, SSH, USB input, and clean shutdown on pinned Linux. Reproducible repository recipes and physical bring-up remain part of the [x86-64 port plan](x86-64-Port) and [issue #184](https://github.com/OpenHATOS/hatos/issues/184).
-- Alpine ships x86-64 musl builds of the COSMIC compositor and session manager. The compositor package depends on GBM, libinput, libseat, libudev and other shared libraries. This is a packaging reference for HATOS. Compatibility with HATOS PID 1 and the target graphics stack remains unverified. [Alpine compositor](https://pkgs.alpinelinux.org/package/v3.24/community/x86_64/cosmic-comp) · [Alpine session](https://pkgs.alpinelinux.org/package/edge/community/x86_64/cosmic-session)
+- Alpine ships x86-64 musl builds of the COSMIC compositor and session manager. The compositor package depends on GBM, libinput, libseat, libudev and other shared libraries. This is a packaging reference for HATOS. The Rust-kernel VM result below verifies HATOS PID 1 with VirtIO graphics. Native graphics qualification remains a hardware milestone. [Alpine compositor](https://pkgs.alpinelinux.org/package/v3.24/community/x86_64/cosmic-comp) · [Alpine session](https://pkgs.alpinelinux.org/package/edge/community/x86_64/cosmic-session)
 - The reference machine in the port plan, Kudzu, has a Ryzen 7 5800X and an RTX 3060 (GA106) driving its display. Confirm the actual bench machine, wired NIC, firmware capabilities, display GPU PCI ID, and monitor connection before choosing drivers. An AMD GPU supported by `amdgpu` needs matching firmware and Mesa RadeonSI for EGL/GBM. For the recorded RTX 3060, evaluate Nouveau with matching firmware and Mesa's NVK/Zink path, or a compatible NVIDIA kernel module and matching userspace. Verify the latter's library and loader requirements before choosing it for a musl image. [Linux AMDGPU hardware guide](https://kernel.org/doc/html/v6.13/gpu/amdgpu/driver-misc.html) · [Mesa NVK](https://docs.mesa3d.org/drivers/nvk.html) · [NVIDIA open kernel modules](https://github.com/NVIDIA/open-gpu-kernel-modules/)
 
 ## Milestones
@@ -58,7 +58,16 @@ Add a proposed `cosmic.target` and a session launcher that creates a per-user ru
 
 Netboot into COSMIC, launch a terminal and file manager, test display and input, persist user settings across reboot, and recover the console after logout or startup failure. Measure idle memory, time to usable desktop and interaction under load before defining hardware support. Verify the greeter, screen lock, audio, portals and XWayland before advertising them. Test HATOS UI applications as Wayland clients and account for launcher actions that expect the HATOS compositor's launch socket.
 
-Track the x86-64 Rust kernel port separately. Native COSMIC on that kernel would also require a GPU driver and the graphics ABI expected by Mesa and the compositor.
+### Rust-kernel COSMIC VM result
+
+The optional QEMU/KVM image runs COSMIC on the x86-64 HATOS Rust kernel
+and HATOS PID 1 with VirtIO graphics. It verified graphical password
+login, creation of an empty file, editing in COSMIC Text Editor, and
+an exact 40-byte readback after saving.
+
+Follow the [VM build and launch instructions](https://github.com/OpenHATOS/hatos/blob/b0ade0434afc82ea9dea42b8e2447ee8dc8d703a/docs/kernel-build.md#cosmic-login-and-editor-vm) to reproduce the
+test. The image stores the test home directory in RAM. The Ryzen bench
+and the upstream Linux profile are tracked in [issue #300](https://github.com/OpenHATOS/hatos/issues/300).
 
 ## References
 
