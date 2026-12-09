@@ -7,3 +7,4 @@
 - [OS standards, compliance, and certifications](OS-Standards-and-Compliance) — Portability (POSIX/Linux ABI), safety-critical Rust, functional safety, security/supply-chain standards, and tiered compliance roadmap.
 - [Chromebook / ChromeOS replacement gap report](Chromebook-Gap-Report) — Gap analysis for an educational/managed desktop target (FERPA, COPPA, CIPA, Section 508, Verified Boot, MDM, browser runtime).
 - [Pi 3 B system updates](Pi-3-B-System-Updates)
+- [Package management research](Package-Management-Research) — Linux package manager tradeoffs and a proposed HATOS app installation model.
