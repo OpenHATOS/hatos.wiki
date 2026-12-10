@@ -10,7 +10,7 @@ The VM and mini PC can share the x86-64 musl userspace and the native kernel's L
 | Native HATOS Rust in QEMU | OVMF boot to a static musl test init and the stock HATOS desktop. The stock graphical smoke uses a RAM root, firmware framebuffer and PS/2 input. Native Hat Rack ext4 tests cover a separate persistent profile. | [PR #312](https://github.com/OpenHATOS/hatos/pull/312), [native test commands](#build-and-test-the-vm) |
 | COSMIC on native HATOS Rust in QEMU | Authenticated COSMIC session, all five core apps in one pinned image, ext4 persistence, and VirtIO GPU and sound | [Combined qualification #357](https://github.com/OpenHATOS/hatos/issues/357#issuecomment-7593988772) |
 | Linux fallback on the physical mini PC | iPXE boot to the HATOS launcher. A later diagnostic userland image also reached an authenticated COSMIC desktop. | [Physical mini PC results](x86-Mini-PC#cosmic-on-the-mini-pc-verified-2026-12-10) |
-| Native HATOS Rust on the physical mini PC | iPXE boot to the static musl bring-up init, visible GOP diagnostics, PCI and USB enumeration, and an I225-V DHCP offer probe | [Physical Rust results](x86-Mini-PC#rust-x86-64-kernel-on-the-mini-pc-verified-2026-12-10) |
+| Native HATOS Rust on the physical mini PC | iPXE boot to an authenticated COSMIC session with HATOS PID 1: greeter, login through a USB HID keyboard and mouse, and COSMIC Terminal, Text Editor and Files, at the firmware's 800x600 mode. No network stack, storage or sound yet. | [COSMIC on the Rust kernel](x86-Mini-PC#cosmic-on-the-hatos-rust-kernel-verified-2026-12-10), [PR #393](https://github.com/OpenHATOS/hatos/pull/393) |
 
 ## Build and test the VM
 
@@ -68,6 +68,8 @@ The build prompts for the disposable `cosmic` login password. Use a fresh ext4 i
 
 The tested image used Alpine COSMIC 1.0.15-r0 packages, Mesa llvmpipe, one KVM vCPU, VirtIO graphics and sound, and 49,152 MiB of configured guest RAM. With Terminal and Store open after reboot, QEMU used about 10.4 GiB RSS. Two desktop VMs in Kudzu's memory-limited VM slice caused severe reclaim and prolonged firmware startup. For repeatable measurements, use one desktop guest at a time and record host RSS separately from configured guest RAM.
 
+Since [PR #393](https://github.com/OpenHATOS/hatos/pull/393) the kernel sizes memory from the UEFI memory map and maps pages on first use, so the COSMIC VM is configured with 8 GiB of guest RAM. A logged-in session with the panel and dock used about 3 GiB of host memory. The 49,152 MiB figure above describes the earlier qualification build.
+
 The qualification EFI SHA-256 was `ccabfad75b1dfda0e209700b40d4f5f5f66f2b9afd88c422fb778d04ecf66a68`. Results:
 
 - **Desktop and recovery.** Verified password login, lock and unlock, logout, and second login. A forced system-bus startup failure reached the interactive HATOS serial recovery console. Console reads block unless opened with `O_NONBLOCK`.
@@ -79,6 +81,8 @@ The qualification EFI SHA-256 was `ccabfad75b1dfda0e209700b40d4f5f5f66f2b9afd88c
 [Release record](https://github.com/OpenHATOS/hatos/issues/357#issuecomment-7593988772) · [Player controls](https://github.com/OpenHATOS/hatos/issues/355#issuecomment-7594134119) · [PipeWire result](https://github.com/OpenHATOS/hatos/issues/357#issuecomment-7594225591) · [Terminal result](https://github.com/OpenHATOS/hatos/issues/353#issuecomment-7594321525)
 
 ## Unify VM and hardware development
+
+> **Update, December 10, 2026.** The hardware and VM kernels are now one branch (`minipc`, [PR #393](https://github.com/OpenHATOS/hatos/pull/393)), and the full COSMIC session runs on the mini PC. The steps below are kept as the handoff record. Remaining hardware work is tracked in the milestone "x86-64 mini PC — installable desktop" ([#383](https://github.com/OpenHATOS/hatos/issues/383) to [#392](https://github.com/OpenHATOS/hatos/issues/392)).
 
 1. Use the tested native kernel baseline for a fresh hardware integration branch and replay the physical commits. At handoff, the mini-PC branch was `x86/issue-184-linux-guest` in the shared amd worktree. Review the changes in `x86_64/pci.rs` and carry the physical boot hooks from `main.rs` into the current entry-module layout.
 2. Keep a minimal hardware EFI alongside the desktop images. On the mini PC, the preferred PE image base was above the bring-up kernel's 4 GiB identity map. The physical branch sets `/base:0x10000000` in `kernel/.cargo/config.toml`. Build that branch from `kernel/` so Cargo reads the local config. The QEMU build scripts run from the repository root. Check the actual PE and runtime load addresses before changing the mapping. The mini PC has no COM1 cable, so preserve GOP diagnostics for the first boot.

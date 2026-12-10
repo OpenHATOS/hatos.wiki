@@ -43,7 +43,7 @@ documents a related QEMU fixture approach.
 | CPU and firmware | Ryzen 7 5800X, 8 cores / 16 threads, AMD-V, about 62 GiB visible to Linux. MSI MPG X570 GAMING EDGE WIFI per DMI, firmware 1.D0. Linux booted in UEFI mode with Secure Boot disabled. | Use baseline x86-64 binaries, UEFI and ACPI. Test SMP separately from single-vCPU bring-up. |
 | Display and HDMI audio | EVGA GeForce RTX 3060 GA106 `10de:2503`, audio `10de:228e`. The card is Kudzu's active boot VGA device and Linux uses the NVIDIA driver. Both functions share IOMMU group 27. | Use OVMF graphics in the VM. Do GPU passthrough only on a test host with an independent display or headless management and a spare target GPU. |
 | Storage | Samsung 970 EVO and 980 PRO NVMe, AMD and ASMedia AHCI, USB media | Boot from an image file first. Use emulated NVMe to test the controller protocol, then use a dedicated USB SSD for the first physical boot. |
-| Input | AMD PCI xHCI controllers | Use virtual USB keyboard and mouse for the Linux lane. Physical input on the Rust kernel requires a PC xHCI driver and USB enumeration. |
+| Input | AMD PCI xHCI controllers | Use virtual USB keyboard and mouse for the Linux lane. The Rust kernel has an xHCI driver for USB HID boot keyboards and mice on root ports ([PR #393](https://github.com/OpenHATOS/hatos/pull/393)), verified on the [mini PC](x86-Mini-PC). External hubs are not supported. |
 | Network | Realtek `10ec:8168` wired NIC (Linux `r8169`) and Intel AC 3168 `8086:24fb` (Linux `iwlwifi`) | Use virtio-net in QEMU. Prioritize wired Ethernet on hardware. Wi-Fi adds firmware and configuration work. |
 | Audio | AMD and NVIDIA HD Audio controllers | Defer audio from the first boot. The Pi's PWM and HDMI audio drivers do not cover these controllers. |
 
@@ -111,12 +111,12 @@ documents a related QEMU fixture approach.
 The native desktop can attach a writable VirtIO ext4 image for Hat Rack and user
 data. Start the regular memory profile with
 `just run-x86-rust-persistent build/x86-data.ext4`. Use
-`just run-x86-rust-persistent-large build/x86-data.ext4` for the 20 GiB profile.
+`just run-x86-rust-persistent-large build/x86-data.ext4` for the desktop memory profile (4 GiB of guest RAM since [PR #393](https://github.com/OpenHATOS/hatos/pull/393); 20 GiB before it).
 The build guide shows how to create the data image.
 [Native kernel build guide](https://github.com/OpenHATOS/hatos/blob/main/docs/kernel-build.md#experimental-x86-64-rust-kernel)
 
 Tuido started its service and read back a saved todo after reboot. RustyWX
-rendered its radar controls in an offline guest using the 20 GiB profile.
+rendered its radar controls in an offline guest using the desktop memory profile, which was 20 GiB at the time.
 The signed x86-64 OS update path and physical Hat Rack qualification are still
 open. [Hat Rack RFC](Hat-Rack-RFC) · [Signed x86-64 updates #372](https://github.com/OpenHATOS/hatos/issues/372) · [Physical qualification #369](https://github.com/OpenHATOS/hatos/issues/369)
 
@@ -530,7 +530,7 @@ verified Rust desktop lane.
 ### COSMIC login and text editing on the Rust kernel in QEMU
 
 The optional COSMIC test boots the x86-64 Rust kernel and HATOS PID 1
-under QEMU/KVM with OVMF, VirtIO graphics, and 20 GiB of guest RAM. Use
+under QEMU/KVM with OVMF, VirtIO graphics, and 8 GiB of guest RAM (since [PR #393](https://github.com/OpenHATOS/hatos/pull/393); earlier builds needed up to 48 GiB). Use
 the [COSMIC VM build instructions](https://github.com/OpenHATOS/hatos/blob/b0ade0434afc82ea9dea42b8e2447ee8dc8d703a/docs/kernel-build.md#cosmic-login-and-editor-vm), then open the GTK console
 with `just run-x86-cosmic`.
 
