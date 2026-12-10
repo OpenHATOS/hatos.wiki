@@ -2,9 +2,7 @@
 
 [Wiki home](Home) · Related: [kernel and image build](https://github.com/OpenHATOS/hatos/blob/main/docs/kernel-build.md), [testing](https://github.com/OpenHATOS/hatos/blob/main/docs/testing.md)
 
-> **Source and status.** Written from the topic branch `x86/issue-184-linux-guest` of OpenHATOS/hatos (page source `docs/x86-mini-pc.md`), which is not merged yet, and published here on 2026-12-10 at the maintainer's request. NIC MAC addresses are partly masked (`xx`) and the relay's Zigbee address is omitted. Re-check the page against the merged revision when the branch lands.
-
-See the [x86-64 development handoff](x86-64-Development-Handoff) for the verified VM baseline and the branch integration plan.
+> **Source and status.** Written from the topic branch `x86/issue-184-linux-guest` of OpenHATOS/hatos (page source `docs/x86-mini-pc.md`), which is not merged yet. Last updated 2026-12-10. NIC MAC addresses are partly masked (`xx`) and the relay's Zigbee address is omitted. Re-check the page against the merged revision when the branch lands.
 
 This page records the physical x86-64 machine used to test HATOS on real
 hardware, how it is wired, and what has and has not been verified. Facts are
@@ -76,15 +74,25 @@ Alpine's BusyBox, so use `/proc`, `/sys` and `ip -4 a`.
 | `build/x86-linux/boot.efi` (Linux with the QEMU config) | Booted; `simpledrm` and the framebuffer console printed the kernel log. It stalled waiting for a root disk because that config has no NVMe or NIC drivers (Verified). |
 | `build/x86-netboot/hatos-netboot.efi` | Built with `scripts/build-x86-netboot.sh` (Linux 7.3.7 fallback kernel plus the full HATOS root as an initramfs, with NVMe, `r8169`, `e1000e` and `igc` drivers). Fetched over HTTP at 05:04:16 and **booted to the HATOS launcher** ("Applications": Console, System Monitor, Notes, Uptime Clock, Files, About) on the Flint capture (Verified). This is HATOS's own compositor and launcher, not COSMIC. |
 
-The sections below record later physical results with the Linux fallback
-and the native Rust bring-up EFI. The bench tests use netboot or disposable
-media to keep the installed NVMe system intact.
+COSMIC runs today only in QEMU on the x86 Rust-kernel VM branch
+(`x86/issue-351-cosmic-shell`, built with `just build-x86-cosmic` from a separately
+unpacked Alpine COSMIC payload); it has not run on this machine. The HATOS Rust
+kernel has not run userspace on this machine either: only the Linux fallback kernel has.
+
+## Limits and cautions
+
+- The Rust x86 kernel has no framebuffer output or real-hardware drivers, so its
+  result on this machine cannot be seen without serial access.
+- Do not repartition or write to the NVMe drive without the owner's approval.
+- The Flint shows only what the firmware or OS draws to HDMI.
 
 ## COSMIC on the mini PC (verified 2026-12-10)
 
 The Linux fallback kernel plus the COSMIC payload from the VM image booted
 over iPXE to a logged-in COSMIC session (cosmic-comp, panel, launcher, settings
-daemon, applets). This is the Linux kernel, not the Rust kernel. The separate native Rust kernel runs a minimal musl bring-up init, as described below.
+daemon, applets). This is the Linux kernel, not the Rust kernel. The Rust x86
+kernel still prints only to COM1 and has no hardware drivers, so it is not
+verified on this machine.
 
 Things that broke on real hardware and how they were fixed:
 
@@ -174,3 +182,31 @@ than one ring entry in flight, and a socket interface for userspace.
   cover. `kernel/.cargo/config.toml` links the UEFI kernel at 0x10000000. Cargo
   reads that file from the working directory, so build from `kernel/`.
 - **Next.** HID boot keyboard and mouse input (the injector enumerates; configuring it and polling its interrupt endpoint is next), an IP stack on the igc driver, and a display path are needed before HATOS userspace or COSMIC can run on it.
+
+### Build for the mini PC and what is verified
+
+The physical-hardware code is behind the `x86-hardware` Cargo feature, so the
+QEMU builds are unchanged. Build from `kernel/` (Cargo reads `.cargo/config.toml`
+from the working directory, which sets the 0x10000000 link base):
+
+```sh
+N=build/x86-rust-kernel/netboot
+CARGO_TARGET_DIR=$N/target HATOS_INITRAMFS_CPIO=$N/initramfs.cpio \
+  cargo build --locked --release --target x86_64-unknown-uefi -p hatos-kernel \
+  --features x86-hardware --bin hatos-kernel-x86
+```
+
+The branch merges the native multi-process x86 kernel (fork, exec, clone, epoll,
+futex, Unix sockets, device files, VirtIO GPU scanout; baseline `0b22d8d` from
+`x86/issue-351-cosmic-shell`). That work was verified under QEMU only. The
+hardware files are `fb.rs` (GOP text console), `pcicfg.rs` (raw PCI config
+access; the upstream `pci.rs` is VirtIO-only), `xhci.rs`, `igc.rs` and
+`hwprobe.rs` (boot-time inventory).
+
+| Requirement | State on the mini PC |
+| --- | --- |
+| HID reports | The xHCI driver enumerates the injector (verified). Set Configuration, boot protocol, Configure Endpoint and interrupt polling are written and compile, but have **not been run on the hardware**. |
+| Network stack | The igc driver sends a DHCPDISCOVER and receives the offer (verified). No request/ACK, ARP, UDP or TCP. `smoltcp` is already a kernel dependency and is the planned stack. |
+| Display path | Text console on the GOP framebuffer (verified). The native kernel's GOP scanout path has not been tried on this machine. |
+| Multi-process ABI | Merged from the native work. Not yet booted on the mini PC: the merged kernel has only been built for it and run under QEMU. |
+
