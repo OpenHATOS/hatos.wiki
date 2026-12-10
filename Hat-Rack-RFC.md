@@ -1,15 +1,28 @@
 # Hat Rack RFC
 
-- **Status** — Proposed
+- **Status** — Implemented for x86-64 QEMU; physical qualification open
 - **Command** — `rack`
-- **Target** — First-party HATOS apps on AArch64 musl, starting with Raspberry Pi 3 Model B
-- **Tracking** — [Packaging milestone](https://github.com/OpenHATOS/hatos/milestone/19) · [Tracking issue #338](https://github.com/OpenHATOS/hatos/issues/338) · [Packaging spike reports](Packaging-Spike-Reports)
+- **Target** — First-party HATOS apps on x86-64 musl
+- **Tracking** — [Packaging milestone](https://github.com/OpenHATOS/hatos/milestone/19) · [Implementation tracker #359](https://github.com/OpenHATOS/hatos/issues/359) · [Packaging spike reports](Packaging-Spike-Reports)
 
 ## Summary
 
 Hat Rack is the HATOS package manager for optional CLI and Wayland apps. It installs verified packages into generations on persistent ext4 storage. An administrator can activate a complete generation and restore a previous one. HATOS continues to deliver the kernel, base userspace, and privileged system services through its signed A/B updater. [Pi 3 B system updates](Pi-3-B-System-Updates)
 
 The first release uses a signed, offline catalog, statically linked executables, and private assets. Its package format has declarative launch metadata. Shared runtime dependencies, install hooks, third-party publishing, and network catalogs are deferred. The first implementation should demonstrate a full lifecycle with the versioned CLI and Iced fixtures from the packaging spikes.
+
+## Tested implementation
+
+The x86-64 implementation accepts signed offline catalogs and installs optional
+CLI and Wayland apps on persistent ext4. The format and command reference
+documents trust provisioning, package production, and the current CLI.
+[Hat Rack format and commands](https://github.com/OpenHATOS/hatos/blob/main/docs/hat-rack-format.md)
+
+The native x86 QEMU smoke exercised reboot recovery, low-space refusal and retry,
+and app selection across base API levels. The stock launcher rendered the
+GitHub-built RustyWX package in an offline native guest with the 20 GiB memory
+profile. The GitHub-built Tuido package started its service and recovered a
+saved todo after reboot. [Implementation PR](https://github.com/OpenHATOS/hatos/pull/373)
 
 ## User interface
 
@@ -69,11 +82,11 @@ Base compatibility and app data compatibility are separate checks. After an OS s
 
 1. **Host tooling.** Specify the byte-level signed format and package limits. Build reproducible artifacts for both CLI and Iced versions. Exercise import, planning, version selection, signature and digest checks, conflicts, and low-space refusal.
 2. **Guest app lifecycle.** Install, upgrade, remove, and roll back both fixtures through normal `rack` entry points. Verify CLI dispatch, launcher registration, active process lifetime, user data preservation, exact hashes, and base-slot fallback in QEMU with both kernels.
-3. **Physical release gate.** On disposable Pi 3 B media, demonstrate the GUI launch through the normal Rust SD-root session and repeat after reboot. Interrupt staging and cut power immediately before and after activation and directory sync. Verify that recovery selects a coherent generation and that ENOSPC permits retry. Run one signed base OS trial and rollback with app generations on shared p4. Record throughput, peak allocation, and trustworthy memory measurements or a clearly identified proxy.
+3. **Physical release gate.** On disposable x86-64 storage, launch a CLI app and a Wayland app through the normal Rust persistent-root path, then repeat after reboot. Exercise power cuts during staging and activation, check coherent recovery and ENOSPC retry, and measure throughput, allocation and memory. Exercise a signed base OS trial and rollback with shared app storage once the x86-64 update path is available. [Physical qualification #369](https://github.com/OpenHATOS/hatos/issues/369) · [Signed x86-64 base updates #372](https://github.com/OpenHATOS/hatos/issues/372)
 4. **Distribution follow-up.** Once the local workflow is proven, add a signed network catalog with a maintained client, repository-specific trust, rotation, freshness, bounded resumable downloads, and verified offline bundles.
 
 ## Why this scope
 
 APK supplied working dependency and publishing tools and used less host memory than the Python fixture. Its dry run missed a file collision that apply rejected. The proposed native format is small enough for a curated first-party catalog, and HATOS needs to own activation and session integration with either backend. Revisit APK if third-party packaging or shared dependencies become requirements. [APK comparison](Packaging-Spike-343)
 
-The QEMU spikes demonstrated generation switching, process retention, and ext4 recovery, but isolated Rust success does not establish the normal Rust SD-root GUI path or actual power-loss durability. On the Pi, the Iced payload trial peaked at 26.56 MB of allocation with the gzip cache and both installed versions; it measured staging and selection without launching the GUI. The direct A/B runtime compatibility checks passed, while the signed staging retry timed out before a trial was armed. Treat those limits as open acceptance gates. [Spikes and evidence](Packaging-Spike-Reports)
+The QEMU spikes demonstrated generation switching, process retention, and ext4 recovery, but isolated Rust success does not establish the normal Rust SD-root GUI path or actual power-loss durability. On the Pi, the Iced payload trial peaked at 26.56 MB of allocation with the gzip cache and both installed versions; it measured staging and selection without launching the GUI. The direct A/B runtime compatibility checks passed, while the signed staging retry timed out before a trial was armed. Those results describe the original Pi feasibility work. The x86-64 implementation and its physical gate are tracked above. [Spikes and evidence](Packaging-Spike-Reports)

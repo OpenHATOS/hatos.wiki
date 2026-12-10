@@ -106,6 +106,20 @@ documents a related QEMU fixture approach.
    [Mesa NVK](https://docs.mesa3d.org/drivers/nvk.html)
    [NVIDIA open kernel modules](https://github.com/NVIDIA/open-gpu-kernel-modules/)
 
+## Optional apps on native x86-64 QEMU
+
+The native desktop can attach a writable VirtIO ext4 image for Hat Rack and user
+data. Start the regular memory profile with
+`just run-x86-rust-persistent build/x86-data.ext4`. Use
+`just run-x86-rust-persistent-large build/x86-data.ext4` for the 20 GiB profile.
+The build guide shows how to create the data image.
+[Native kernel build guide](https://github.com/OpenHATOS/hatos/blob/main/docs/kernel-build.md#experimental-x86-64-rust-kernel)
+
+Tuido started its service and read back a saved todo after reboot. RustyWX
+rendered its radar controls in an offline guest using the 20 GiB profile.
+The signed x86-64 OS update path and physical Hat Rack qualification are still
+open. [Hat Rack RFC](Hat-Rack-RFC) · [Signed x86-64 updates #372](https://github.com/OpenHATOS/hatos/issues/372) · [Physical qualification #369](https://github.com/OpenHATOS/hatos/issues/369)
+
 ## Experimental Rust NVIDIA drivers
 
 The December 2026 coverage concerns `nvdriver`, Eric Hartford and
