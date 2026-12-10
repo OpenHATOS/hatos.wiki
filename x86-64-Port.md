@@ -1,6 +1,6 @@
 # Running HATOS on Kudzu-class x86-64 hardware
 
-Research snapshot, December 6, 2026.
+Research snapshot, with a December 10, 2026 [x86-64 development handoff](x86-64-Development-Handoff) for current build commands, qualification results, and the VM-to-hardware integration path.
 
 The [optional COSMIC desktop plan](COSMIC-on-Ryzen) builds on the Linux lane and makes unattended network boot its first physical milestone.
 

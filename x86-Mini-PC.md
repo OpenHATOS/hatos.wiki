@@ -4,6 +4,8 @@
 
 > **Source and status.** Written from the topic branch `x86/issue-184-linux-guest` of OpenHATOS/hatos (page source `docs/x86-mini-pc.md`), which is not merged yet, and published here on 2026-12-10 at the maintainer's request. NIC MAC addresses are partly masked (`xx`) and the relay's Zigbee address is omitted. Re-check the page against the merged revision when the branch lands.
 
+See the [x86-64 development handoff](x86-64-Development-Handoff) for the verified VM baseline and the branch integration plan.
+
 This page records the physical x86-64 machine used to test HATOS on real
 hardware, how it is wired, and what has and has not been verified. Facts are
 marked **Verified** (seen on the machine or in a log), **Read from screen**
@@ -74,25 +76,15 @@ Alpine's BusyBox, so use `/proc`, `/sys` and `ip -4 a`.
 | `build/x86-linux/boot.efi` (Linux with the QEMU config) | Booted; `simpledrm` and the framebuffer console printed the kernel log. It stalled waiting for a root disk because that config has no NVMe or NIC drivers (Verified). |
 | `build/x86-netboot/hatos-netboot.efi` | Built with `scripts/build-x86-netboot.sh` (Linux 7.3.7 fallback kernel plus the full HATOS root as an initramfs, with NVMe, `r8169`, `e1000e` and `igc` drivers). Fetched over HTTP at 05:04:16 and **booted to the HATOS launcher** ("Applications": Console, System Monitor, Notes, Uptime Clock, Files, About) on the Flint capture (Verified). This is HATOS's own compositor and launcher, not COSMIC. |
 
-COSMIC runs today only in QEMU on the x86 Rust-kernel VM branch
-(`x86/issue-351-cosmic-shell`, built with `just build-x86-cosmic` from a separately
-unpacked Alpine COSMIC payload); it has not run on this machine. The HATOS Rust
-kernel has not run userspace on this machine either: only the Linux fallback kernel has.
-
-## Limits and cautions
-
-- The Rust x86 kernel has no framebuffer output or real-hardware drivers, so its
-  result on this machine cannot be seen without serial access.
-- Do not repartition or write to the NVMe drive without the owner's approval.
-- The Flint shows only what the firmware or OS draws to HDMI.
+The sections below record later physical results with the Linux fallback
+and the native Rust bring-up EFI. The bench tests use netboot or disposable
+media to keep the installed NVMe system intact.
 
 ## COSMIC on the mini PC (verified 2026-12-10)
 
 The Linux fallback kernel plus the COSMIC payload from the VM image booted
 over iPXE to a logged-in COSMIC session (cosmic-comp, panel, launcher, settings
-daemon, applets). This is the Linux kernel, not the Rust kernel. The Rust x86
-kernel still prints only to COM1 and has no hardware drivers, so it is not
-verified on this machine.
+daemon, applets). This is the Linux kernel, not the Rust kernel. The separate native Rust kernel runs a minimal musl bring-up init, as described below.
 
 Things that broke on real hardware and how they were fixed:
 

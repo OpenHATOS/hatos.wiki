@@ -60,6 +60,8 @@ Netboot into COSMIC, launch a terminal and file manager, test display and input,
 
 ### Rust-kernel COSMIC VM result
 
+See the [x86-64 development handoff](x86-64-Development-Handoff) for the tested five-app image, persistent ext4 workflow, and physical integration baseline. The editor test below records the earlier merged milestone.
+
 The optional QEMU/KVM image runs COSMIC on the x86-64 HATOS Rust kernel
 and HATOS PID 1 with VirtIO graphics. It verified graphical password
 login, creation of an empty file, editing in COSMIC Text Editor, and
