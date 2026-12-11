@@ -2,7 +2,7 @@
 
 [Wiki home](Home) · Related: [kernel and image build](https://github.com/OpenHATOS/hatos/blob/main/docs/kernel-build.md), [testing](https://github.com/OpenHATOS/hatos/blob/main/docs/testing.md)
 
-> **Source and status.** Matches `docs/x86-mini-pc.md` on `main` at revision `f5da2e9` ([PR #393](https://github.com/OpenHATOS/hatos/pull/393), merged 2026-12-11). Last updated 2026-12-11. NIC MAC addresses are partly masked (`xx`) and the relay's Zigbee address is omitted.
+> **Source and status.** Matches `docs/x86-mini-pc.md` on `main` at revision `efdc689` ([PR #393](https://github.com/OpenHATOS/hatos/pull/393) and [PR #395](https://github.com/OpenHATOS/hatos/pull/395), merged 2026-12-11). Last updated 2026-12-11. NIC MAC addresses are partly masked (`xx`) and the relay's Zigbee address is omitted.
 
 This page records the physical x86-64 machine used to test HATOS on real
 hardware, how it is wired, and what has and has not been verified. Facts are
@@ -113,8 +113,10 @@ What the hardware build does differently from the VM build:
 - **Memory.** The frame pool comes from the firmware memory map (16 GiB here).
 
 Known gaps on this machine: no network stack, no storage (the NVMe drive is
-not touched, and the session is not persistent), no sound, one CPU, 800x600
-only, and `uname` fails in the terminal.
+not touched, and the session is not persistent), no sound, one CPU, and
+800x600 only. `uname` failed in the terminal in the verified build. It is
+implemented since ([PR #395](https://github.com/OpenHATOS/hatos/pull/395)) and prints a full line in COSMIC Terminal in the VM; it has
+not been rechecked on this machine.
 
 Test the hardware build in QEMU first. A VM with `-vga none -device
 VGA,xres=800,yres=600 -device qemu-xhci -device usb-kbd -device usb-mouse` and
