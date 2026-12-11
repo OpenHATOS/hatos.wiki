@@ -17,23 +17,23 @@ and hardware acceleration are separate milestones.
 
 ## GitHub tracking
 
-The [x86-64 HATOS port milestone](https://github.com/kerryhatcher/hatos/milestone/15)
+The [x86-64 HATOS port milestone](https://github.com/OpenHATOS/hatos/milestone/15)
 tracks the work from virtual bring-up to physical validation.
 
 | Work | Issue |
 | --- | --- |
-| Full x86-64 userspace on Linux, remote KVM, OVMF disk boot, and GUI | [#184](https://github.com/kerryhatcher/hatos/issues/184) |
-| x86-64 bare-metal Rust kernel and Linux userspace ABI | [#185](https://github.com/kerryhatcher/hatos/issues/185) |
-| Kudzu-class hardware and RTX 3060 validation | [#186](https://github.com/kerryhatcher/hatos/issues/186) |
+| Full x86-64 userspace on Linux, remote KVM, OVMF disk boot, and GUI | [#184](https://github.com/OpenHATOS/hatos/issues/184) |
+| x86-64 bare-metal Rust kernel and Linux userspace ABI | [#185](https://github.com/OpenHATOS/hatos/issues/185) |
+| Kudzu-class hardware and RTX 3060 validation | [#186](https://github.com/OpenHATOS/hatos/issues/186) |
 
 Shared kernel test work is tracked in the
-[POSIX conformance milestone](https://github.com/kerryhatcher/hatos/milestone/1)
-and the [Linux ABI tests milestone](https://github.com/kerryhatcher/hatos/milestone/10).
-See [#92](https://github.com/kerryhatcher/hatos/issues/92) for the conformance
-harness, [#107](https://github.com/kerryhatcher/hatos/issues/107) for comparing
-Linux and Rust guests, and [#140](https://github.com/kerryhatcher/hatos/issues/140)
+[POSIX conformance milestone](https://github.com/OpenHATOS/hatos/milestone/1)
+and the [Linux ABI tests milestone](https://github.com/OpenHATOS/hatos/milestone/10).
+See [#92](https://github.com/OpenHATOS/hatos/issues/92) for the conformance
+harness, [#107](https://github.com/OpenHATOS/hatos/issues/107) for comparing
+Linux and Rust guests, and [#140](https://github.com/OpenHATOS/hatos/issues/140)
 for existing signal-frame work. The
-[XP8 virtual-device issue](https://github.com/kerryhatcher/hatos/issues/171)
+[XP8 virtual-device issue](https://github.com/OpenHATOS/hatos/issues/171)
 documents a related QEMU fixture approach.
 
 ## Target hardware
@@ -204,25 +204,25 @@ framebuffer at 1024×768, RGB565 and a 2048-byte pitch. HATOS rendered
 with Iced and tiny-skia in software. The guest exposed no NVIDIA PCI
 device or DRM render node.
 
-![HATOS application launcher rendered by the x86-64 guest](https://raw.githubusercontent.com/wiki/kerryhatcher/hatos/images/x86-q35-launcher.png)
+![HATOS application launcher rendered by the x86-64 guest](https://raw.githubusercontent.com/wiki/OpenHATOS/hatos/images/x86-q35-launcher.png)
 
 - Public-key SSH through a loopback port forward reported the normal
   graphical target with active compositor, network and SSH services.
 - The launcher passed the existing GUI pixel thresholds. A virtual USB
   tablet opened Notes, and the virtual keyboard entered the test phrase.
-  [Notes screenshot](https://raw.githubusercontent.com/wiki/kerryhatcher/hatos/images/x86-q35-notes.png)
+  [Notes screenshot](https://raw.githubusercontent.com/wiki/OpenHATOS/hatos/images/x86-q35-notes.png)
 - `hatosctl poweroff` powered the guest off through ACPI. The final
   smoke run exited zero.
 
 The spike used a RAM-only root and no guest disk. The remaining work in
-[#184](https://github.com/kerryhatcher/hatos/issues/184) includes an
+[#184](https://github.com/OpenHATOS/hatos/issues/184) includes an
 OVMF/EFI disk boot, a framebuffer path for the UEFI graphics mode,
 storage persistence, and repository build and smoke recipes. The
-[USB installer design](https://github.com/kerryhatcher/hatos/wiki/x86-64-USB-Installer)
+[USB installer design](https://github.com/OpenHATOS/hatos/wiki/x86-64-USB-Installer)
 describes a separate proposed UEFI installer path. Bare-metal Rust
 bring-up and physical hardware validation remain tracked in
-[#185](https://github.com/kerryhatcher/hatos/issues/185) and
-[#186](https://github.com/kerryhatcher/hatos/issues/186).
+[#185](https://github.com/OpenHATOS/hatos/issues/185) and
+[#186](https://github.com/OpenHATOS/hatos/issues/186).
 
 ### Earlier OVMF PID 1 probe
 
