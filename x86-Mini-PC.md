@@ -2,7 +2,7 @@
 
 [Wiki home](Home) · Related: [kernel and image build](https://github.com/OpenHATOS/hatos/blob/main/docs/kernel-build.md), [testing](https://github.com/OpenHATOS/hatos/blob/main/docs/testing.md)
 
-> **Source and status.** Written from the branch `minipc` of OpenHATOS/hatos (page source `docs/x86-mini-pc.md`, [PR #393](https://github.com/OpenHATOS/hatos/pull/393)), which is not merged yet. Last updated 2026-12-10. NIC MAC addresses are partly masked (`xx`) and the relay's Zigbee address is omitted. Re-check the page against the merged revision when the branch lands.
+> **Source and status.** Matches `docs/x86-mini-pc.md` on `main` at revision `f5da2e9` ([PR #393](https://github.com/OpenHATOS/hatos/pull/393), merged 2026-12-11). Last updated 2026-12-11. NIC MAC addresses are partly masked (`xx`) and the relay's Zigbee address is omitted.
 
 This page records the physical x86-64 machine used to test HATOS on real
 hardware, how it is wired, and what has and has not been verified. Facts are

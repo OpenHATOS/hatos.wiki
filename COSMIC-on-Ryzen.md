@@ -2,7 +2,7 @@
 
 Research and proposed plan, December 8, 2026.
 
-> **Status, December 10, 2026.** COSMIC has since run on the physical mini PC in two ways: on the Linux fallback kernel, and on the HATOS Rust kernel with HATOS PID 1 (greeter, login, Terminal, Text Editor and Files; [PR #393](https://github.com/OpenHATOS/hatos/pull/393), not merged yet). See the [mini PC page](x86-Mini-PC#cosmic-on-the-hatos-rust-kernel-verified-2026-12-10). The plan below is kept as written. Follow-up work (native display mode, network, storage, installer, OTA, sound, SMP) is tracked in the milestone "x86-64 mini PC — installable desktop".
+> **Status, December 10, 2026.** COSMIC has since run on the physical mini PC in two ways: on the Linux fallback kernel, and on the HATOS Rust kernel with HATOS PID 1 (greeter, login, Terminal, Text Editor and Files; [PR #393](https://github.com/OpenHATOS/hatos/pull/393), merged 2026-12-11). See the [mini PC page](x86-Mini-PC#cosmic-on-the-hatos-rust-kernel-verified-2026-12-10). The plan below is kept as written. Follow-up work (native display mode, network, storage, installer, OTA, sound, SMP) is tracked in the milestone "x86-64 mini PC — installable desktop".
 
 Build COSMIC as an opt-in x86-64 HATOS image profile on upstream Linux. HATOS PID 1 would supervise the system services and a separate COSMIC graphical session. The existing HATOS graphical target remains the default. The first physical milestone is unattended network boot on one dedicated Ryzen test machine.
 
