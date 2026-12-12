@@ -25,6 +25,7 @@ tracks the work from virtual bring-up to physical validation.
 | Full x86-64 userspace on Linux, remote KVM, OVMF disk boot, and GUI | [#184](https://github.com/OpenHATOS/hatos/issues/184) |
 | x86-64 bare-metal Rust kernel and Linux userspace ABI | [#185](https://github.com/OpenHATOS/hatos/issues/185) |
 | Kudzu-class hardware and RTX 3060 validation | [#186](https://github.com/OpenHATOS/hatos/issues/186) |
+| rustup and cargo on the x86-64 Rust kernel COSMIC desktop (research in [x86 mini PC](x86-Mini-PC#on-device-rustup-and-cargo-research)) | [#412](https://github.com/OpenHATOS/hatos/issues/412) |
 
 Shared kernel test work is tracked in the
 [POSIX conformance milestone](https://github.com/OpenHATOS/hatos/milestone/1)
