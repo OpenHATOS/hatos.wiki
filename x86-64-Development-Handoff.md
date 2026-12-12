@@ -12,6 +12,10 @@ The VM and mini PC can share the x86-64 musl userspace and the native kernel's L
 | Linux fallback on the physical mini PC | iPXE boot to the HATOS launcher. A later diagnostic userland image also reached an authenticated COSMIC desktop. | [Physical mini PC results](x86-Mini-PC#cosmic-on-the-mini-pc-verified-2026-12-10) |
 | Native HATOS Rust on the physical mini PC | iPXE RAM boot to an authenticated COSMIC session with HATOS PID 1. USB login, Terminal and Text Editor verified at 1920x1080; Files previously verified at 800x600. The NVMe driver identifies the disk and, with `hatos.nvme-data=1`, mounts and flushes the `hatos-data` GPT partition (verified in QEMU). A separate musl fixture verified DHCP, ICMP, DNS and HTTP on the I225-V. No sound yet. | [Display measurements](x86-Mini-PC#display-modes-and-frame-copy-cost), [PR #393](https://github.com/OpenHATOS/hatos/pull/393), [Intel Ethernet](x86-Mini-PC#igc-i225-v-driver) |
 
+[Live installer](x86-Mini-PC#live-installer): Iced confirmation and Escape
+verified on the mini PC. The destructive test and UEFI reboot ran on QEMU
+NVMe media only.
+
 ## Build and test the VM
 
 Install the Rust targets `x86_64-unknown-linux-musl` and `x86_64-unknown-uefi`. The recipes need QEMU x86-64, OVMF, dosfstools, mtools, and binutils. The Linux recipe also needs the pinned `linux/` submodule and the Linux kernel build tools. Set `OVMF_DIR` if the default firmware path differs on the host. Use matching OVMF code and variable images, with a writable copy of the variables for each guest.

@@ -206,6 +206,21 @@ the modeset and two flips. The last 8,294,400-byte copy took 153.901 ms on
 the mini PC and 4.450 ms in QEMU. These samples exclude rendering.
 [Measurement details and limitations](https://github.com/OpenHATOS/hatos/blob/main/docs/x86-mini-pc.md#display-modes-and-frame-copy-cost).
 
+## Live installer
+
+**Installation erases the selected disk.** The Iced confirmation screen
+shows the path, model, serial and capacity. Check the disk before entering
+the erase phrase. Escape cancels. Use only the intended machine for PXE.
+See the [build and netboot instructions](https://github.com/OpenHATOS/hatos/blob/main/docs/x86-mini-pc.md#live-installer).
+
+On 2026-12-12 `just smoke-x86-installer` verified wrong-target refusal,
+cancellation, a confirmed write to a disposable QEMU NVMe disk and a
+subsequent boot from its registered UEFI entry. The second disk was untouched.
+The mini PC reached the same prompt over iPXE and cancelled via USB Escape.
+This is not physical disk-boot proof. The Rust EFI still uses an embedded
+root; [#388](https://github.com/OpenHATOS/hatos/issues/388) covers booting
+a system slot and persisting home.
+
 ## Limits and cautions
 
 - Boot messages appear on HDMI until the desktop presents its first frame.
