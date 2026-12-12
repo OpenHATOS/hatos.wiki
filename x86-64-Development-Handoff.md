@@ -12,9 +12,11 @@ The VM and mini PC can share the x86-64 musl userspace and the native kernel's L
 | Linux fallback on the physical mini PC | iPXE boot to the HATOS launcher. A later diagnostic userland image also reached an authenticated COSMIC desktop. | [Physical mini PC results](x86-Mini-PC#cosmic-on-the-mini-pc-verified-2026-12-10) |
 | Native HATOS Rust on the physical mini PC | iPXE RAM boot to an authenticated COSMIC session with HATOS PID 1. USB login, Terminal and Text Editor verified at 1920x1080; Files previously verified at 800x600. The NVMe driver identifies the disk and, with `hatos.nvme-data=1`, mounts and flushes the `hatos-data` GPT partition (verified in QEMU). A separate musl fixture verified DHCP, ICMP, DNS and HTTP on the I225-V. No sound yet. | [Display measurements](x86-Mini-PC#display-modes-and-frame-copy-cost), [PR #393](https://github.com/OpenHATOS/hatos/pull/393), [Intel Ethernet](x86-Mini-PC#igc-i225-v-driver) |
 
-[Live installer](x86-Mini-PC#live-installer): Iced confirmation and Escape
-verified on the mini PC. The destructive test and UEFI reboot ran on QEMU
-NVMe media only.
+[Live installer](x86-Mini-PC#live-installer), December 12: verified Iced
+confirmation, cancellation and NVMe boot on the mini PC. Terminal and Text
+Editor ran on the installed Rust kernel. A file saved in the editor
+survived a cold boot. Put NVMe first in Aptio's fixed device priorities. QEMU
+booted both read-only slots with no NIC and checked persistent home ownership.
 
 ## Build and test the VM
 

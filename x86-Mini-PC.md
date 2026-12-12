@@ -2,7 +2,7 @@
 
 [Wiki home](Home) · Related: [kernel and image build](https://github.com/OpenHATOS/hatos/blob/main/docs/kernel-build.md), [testing](https://github.com/OpenHATOS/hatos/blob/main/docs/testing.md)
 
-> **Source and status.** Matches `docs/x86-mini-pc.md` on `main` at revision `354a755` ([PR #396](https://github.com/OpenHATOS/hatos/pull/396)). Last updated 2026-12-12. The "On-device rustup and cargo (research)" section comes from `docs/x86-mini-pc.md` at commit `8a71cc9` on the `x86-64-installable-desktop` branch, which is not yet on `main`. NIC MAC addresses are partly masked (`xx`) and the relay's Zigbee address is omitted.
+> **Source and status.** Installed boot and persistence results: [PR #425](https://github.com/OpenHATOS/hatos/pull/425), merged as [`c7990a1`](https://github.com/OpenHATOS/hatos/blob/c7990a1/docs/x86-mini-pc.md). Last updated 2026-12-12. NIC MAC addresses are partly masked (`xx`) and the relay's Zigbee address is omitted.
 
 This page records the physical x86-64 machine used to test HATOS on real
 hardware, how it is wired, and what has and has not been verified. Facts are
@@ -18,7 +18,7 @@ stated.
 | Firmware | AMI Aptio setup, version 2.22.1282, built 2022-10-26, UEFI (Verified). Enter setup with `Del` or `Esc`. |
 | CPU | AMD Ryzen 5 5600U with Radeon Graphics, 12 threads, 2.3 GHz (Verified). |
 | Memory | 16 GiB DDR4-3200 (BIOS); Linux reports 15,705,916 kB usable (Verified). |
-| Storage | One NVMe drive, `nvme0n1`, about 477 GiB, with three partitions (about 600 MiB, 2 GiB, 474 GiB). It holds an existing Fedora install (Verified). Tests must not write to it. |
+| Storage | One 512 GB NVMe drive (`nvme0n1`, about 477 GiB). The [live installer](#live-installer) replaced Fedora with HATOS on 2026-12-12. |
 | Ethernet | Two NICs: Intel I225-V `1C:83:41:xx:xx:0F` (driver `igc`) and a second NIC `1C:83:41:xx:xx:10` (type Not verified). |
 | Wi-Fi / Bluetooth | Realtek RTL8821CE at `0000:03:00.0` (`10ec:c821`). The Linux fallback's `rtw88_8821ce` driver and firmware load and expose `wlan0` (Verified 2026-12-11). Realtek Bluetooth radio `0bda:c821`. |
 | Audio | C-Media USB audio device `0d8c:0014`, and the AMD HDMI HDA (`HD-Audio Generic`, HDMI 0–3). A kernel with `config/x86-sound.config` exposes both (`aplay -l`). |
@@ -40,14 +40,12 @@ Alpine's BusyBox, so use `/proc`, `/sys` and `ip -4 a`.
 
 ## BIOS settings that matter
 
-- **Boot order:** network first. The firmware offers UEFI HTTP boot and UEFI PXE
-  entries. HATOS uses **UEFI PXE IPv4**; the HTTP boot entry fails with
+- **Boot order:** NVMe first since 2026-12-12. For a one-time network boot,
+  select **UEFI PXE IPv4**; the HTTP boot entry fails with
   `Start HTTP Boot over IPv4...` because DHCP gives no URL.
 - **Ac Loss Control:** Advanced > AMD CBS > FCH Common Options > Ac Power Loss
   Options. It was `Reserved`. It was set to **Always On** and saved so the
-  machine powers up when the relay restores power. Whether this works after a
-  relay cycle is Not verified. Before the change, a relay cycle left the machine
-  off until someone pressed the power button.
+  machine powers up when the relay restores power (verified).
 - **Resume On Lan:** Enabled (Advanced > Power Configuration). Wake-on-LAN
   magic packets to `1C:83:41:xx:xx:0D`-`:13` did not wake the machine after a
   relay power cut (Verified); soft-off wake is Not verified.
@@ -214,12 +212,25 @@ the erase phrase. Escape cancels. Use only the intended machine for PXE.
 See the [build and netboot instructions](https://github.com/OpenHATOS/hatos/blob/main/docs/x86-mini-pc.md#live-installer).
 
 On 2026-12-12 `just smoke-x86-installer` verified wrong-target refusal,
-cancellation, a confirmed write to a disposable QEMU NVMe disk and a
-subsequent boot from its registered UEFI entry. The second disk was untouched.
-The mini PC reached the same prompt over iPXE and cancelled via USB Escape.
-This is not physical disk-boot proof. The Rust EFI still uses an embedded
-root; [#388](https://github.com/OpenHATOS/hatos/issues/388) covers booting
-a system slot and persisting home.
+cancellation and installation on a disposable QEMU NVMe disk. Both system
+slots reached the greeter without a NIC or installer. After each boot the
+test checked the data filesystem and the owner of `/home/cosmic`.
+
+The installed EFI reads its root from the system slot with GPT attribute
+48 set. It expects namespace 1 on the first NVMe controller. Both slots
+start with the same files. `/home` and `/var` use the data partition.
+Signed updates and rollback are separate [work](https://github.com/OpenHATOS/hatos/issues/389).
+
+The mini PC cancelled with USB Escape, then installed on a separate iPXE
+boot. Aptio put four network entries before HATOS after power-off despite
+the installer reading back HATOS first. In **Boot > FIXED BOOT ORDER
+Priorities**, set **Boot Option #1** to `NVME:UEFI OS (512GB SSD)` and
+save with F4. This boot reached the 1920×1080 greeter without PXE.
+After USB login, Terminal reported the native Rust kernel. Text Editor
+saved a second line to a file in `/home/cosmic`. After a cold power cycle,
+HDMI showed `hatos-system-a` mounted read-only, `/data` mounted and an
+Ethernet lease. No new PXE request appeared. On the second login both
+lines reopened in Text Editor. Allow [several minutes for login](https://github.com/OpenHATOS/hatos/issues/424).
 
 ## Limits and cautions
 
@@ -273,8 +284,8 @@ Things that broke on real hardware and how they were fixed:
   and expect the pointer to move about 1.9 times the counts sent.
 - The first boot after a power cycle often restarts about 30 s after the kernel
   download; the second boot is stable. The cause is unknown.
-- The owner allowed wiping the NVMe (it holds a Fedora install) only if needed.
-  Nothing was written to it.
+- The Linux fallback session did not write to the disk. See the later
+  [live installation](#live-installer) for the current layout.
 
 ## Rust x86-64 kernel on the mini PC (verified 2026-12-10)
 
@@ -355,11 +366,10 @@ On the mini PC the boot log prints `nvme 0000000000000100
 sectors=000000003a91b2b0` (verified on the Flint capture): the controller at
 01:00.0 and its 512-byte namespace were read, and no write was issued.
 
-`hatos.nvme-data=1` on the boot command line selects the NVMe disk as the
-persistent `/data` volume. The kernel verifies the GPT header and
+Only the embedded-root test uses `hatos.nvme-data=1`. Installed boot
+selects `/data` automatically and refuses that flag. The kernel verifies the GPT header and
 entry-array checksums and mounts only the partition named `hatos-data` with
-the Linux filesystem type GUID, so the existing Fedora partitions are never
-mounted. `/data/home` and `/data/var` are bound over `/home` and `/var`, as
+the Linux filesystem type GUID. `/data/home` and `/data/var` are bound over `/home` and `/var`, as
 with the VirtIO data volume.
 
 The QEMU check builds a disposable 64 MiB NVMe disk in the installed layout
@@ -374,10 +384,8 @@ It asserts the `/data` mount; the `/init` fixture then writes a file, calls
 volume uses the pinned ext4 profile (`config/mke2fs.conf`,
 `config/ext4-features.conf`); the kernel refuses features it does not
 implement, including `64bit`, `csum_seed`, `dir_index` and `resize_inode`.
-Not written: interrupts (commands are polled), more than one I/O queue pair,
-the backup GPT, and any partition other than `hatos-data`. Verified under
-QEMU; the physical check is read-only identification until the installer
-creates the partition.
+The driver polls one I/O queue pair. The installed kernel uses the primary
+GPT and writes only to `hatos-data`.
 
 ### Build for the mini PC and what is verified
 
@@ -402,7 +410,7 @@ access; the upstream `pci.rs` is VirtIO-only), `xhci.rs`, `igc.rs` and
 | Requirement | State on the mini PC |
 | --- | --- |
 | HID reports | Verified: the xHCI driver enumerates the injector, including after an injector reset, and its keyboard and mouse reports drive the COSMIC session. |
-| Storage | The NVMe driver identifies the controller and namespace on the mini PC (`nvme 0100 sectors=0x3a91b2b0`, read-only) and, with `hatos.nvme-data=1`, mounts the `hatos-data` GPT partition read/write and flushes journal commits (verified in QEMU). |
+| Storage | [Installed NVMe boot](#live-installer) on the mini PC. `just smoke-x86-installer` checks both system slots in QEMU; `just smoke-x86-rust-nvme` checks writes and flushes separately. |
 | Network stack | Verified [Intel Ethernet](#igc-i225-v-driver): DHCP lease, ICMP echo, UDP DNS and TCP HTTP from userspace. |
 | Display path | Verified [1920x1080 COSMIC login](#display-modes-and-frame-copy-cost) on the GOP framebuffer. Software rendering, no GPU acceleration. |
 | Multi-process ABI | Verified by the COSMIC session above. |
