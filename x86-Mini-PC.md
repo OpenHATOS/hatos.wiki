@@ -173,9 +173,9 @@ What the hardware build does differently from the VM build:
 - **Display.** With `hatos.firmware-display=1` on the kernel command line and no
   VirtIO GPU, the DRM card presents on the firmware's GOP framebuffer. The
   kernel reports the VirtIO GPU PCI identity so that Mesa uses the same
-  software renderer and dumb buffers as in the VM. The kernel does not set a
-  mode: this firmware leaves the framebuffer at 800x600, and the monitor
-  scales it. Each page flip copies the whole frame. There is no GPU driver.
+  software renderer and dumb buffers as in the VM. The kernel now sets a
+  [boot-time GOP mode](#display-modes-and-frame-copy-cost).
+  Each page flip copies the whole frame. There is no GPU driver.
 - **Input.** Keyboard and mouse reports come from USB HID boot devices on the
   xHCI controllers. The driver polls the root ports, so a device that connects
   or resets after boot is found. External hubs are not supported.
@@ -185,18 +185,30 @@ What the hardware build does differently from the VM build:
 
 That COSMIC session was not persistent, had no sound, ran on one CPU and
 used 800x600. The later Ethernet test used a separate musl init.
-`uname` failed in the terminal in the verified build. It is
-implemented since and prints a full line in COSMIC Terminal in the VM; it has
-not been rechecked on this machine.
 
-Test the hardware build in QEMU first. A VM with `-vga none -device
-VGA,xres=800,yres=600 -device qemu-xhci -device usb-kbd -device usb-mouse` and
-no VirtIO devices takes the same display and input paths.
+### Display modes and frame copy cost
+
+On 2026-12-12, the hardware image reached a logged-in COSMIC session at
+1920x1080 in QEMU and on the mini PC via iPXE. The USB injector ran `uname -a`
+in COSMIC Terminal and typed into Text Editor. The greeter no longer waits for
+network configuration. This was a RAM boot, not an installation.
+
+Hardware builds default to the largest supported XRGB8888 mode.
+Set `hatos.display-mode=max`, `hatos.display-mode=1920x1080` or
+`hatos.display-max=WxH` on the kernel command line. The last valid option wins.
+When no mode matches, the firmware mode remains in use, even if it exceeds the cap.
+Test the hardware build in QEMU with `-vga none -device
+VGA,vgamem_mb=8,xres=1920,yres=1080 -device qemu-xhci -device usb-kbd
+-device usb-mouse` and no VirtIO GPU.
+
+`HATOS_X86_SMOKE_GOP_DISPLAY=1920x1080 just smoke-x86-rust-uefi` times
+the modeset and two flips. The last 8,294,400-byte copy took 153.901 ms on
+the mini PC and 4.450 ms in QEMU. These samples exclude rendering.
+[Measurement details and limitations](https://github.com/OpenHATOS/hatos/blob/main/docs/x86-mini-pc.md#display-modes-and-frame-copy-cost).
 
 ## Limits and cautions
 
-- The Rust x86 kernel has no framebuffer output or real-hardware drivers, so its
-  result on this machine cannot be seen without serial access.
+- Boot messages appear on HDMI until the desktop presents its first frame.
 - Do not repartition or write to the NVMe drive without the owner's approval.
 - The Flint shows only what the firmware or OS draws to HDMI.
 - **HID input works on the mini PC (Verified 2026-12-11).** The injector's boot
@@ -216,9 +228,7 @@ no VirtIO devices takes the same display and input paths.
 
 The Linux fallback kernel plus the COSMIC payload from the VM image booted
 over iPXE to a logged-in COSMIC session (cosmic-comp, panel, launcher, settings
-daemon, applets). This is the Linux kernel, not the Rust kernel. The Rust x86
-kernel still prints only to COM1 and has no hardware drivers, so it is not
-verified on this machine.
+daemon, applets). For the Rust kernel see the [separate hardware run](#display-modes-and-frame-copy-cost).
 
 Things that broke on real hardware and how they were fixed:
 
@@ -379,7 +389,7 @@ access; the upstream `pci.rs` is VirtIO-only), `xhci.rs`, `igc.rs` and
 | HID reports | Verified: the xHCI driver enumerates the injector, including after an injector reset, and its keyboard and mouse reports drive the COSMIC session. |
 | Storage | The NVMe driver identifies the controller and namespace on the mini PC (`nvme 0100 sectors=0x3a91b2b0`, read-only) and, with `hatos.nvme-data=1`, mounts the `hatos-data` GPT partition read/write and flushes journal commits (verified in QEMU). |
 | Network stack | Verified [Intel Ethernet](#igc-i225-v-driver): DHCP lease, ICMP echo, UDP DNS and TCP HTTP from userspace. |
-| Display path | Verified: text console and DRM scanout on the GOP framebuffer at 800x600. No mode setting and no GPU driver. |
+| Display path | Verified [1920x1080 COSMIC login](#display-modes-and-frame-copy-cost) on the GOP framebuffer. Software rendering, no GPU acceleration. |
 | Multi-process ABI | Verified by the COSMIC session above. |
 
 
