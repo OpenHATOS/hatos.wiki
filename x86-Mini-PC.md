@@ -118,6 +118,21 @@ The built-in `CONFIG_CMDLINE` must not set `hatos.target`: the iPXE script sets
 `scripts/build-x86-netboot.sh` applies `config/x86-wifi.config` and embeds the
 vendored firmware.
 
+## Native HD Audio
+
+`just smoke-x86-rust-hda` checks the complete 750 Hz stereo tone sent through
+`/dev/hatos-pcm` on QEMU `intel-hda` with `hda-duplex`. The Rust driver uses
+the same 48 kHz S16LE interface as VirtIO sound, including exclusive open,
+short writes and close-time drain. It handles direct stereo routes, not
+USB audio or recording.
+
+The first mini PC test fetched the EFI, but the screen stayed black. The
+48-second Flint recording had no tone and the C920 was disconnected.
+Neither controller playback nor audible output is confirmed on this PC.
+The front jack is C-Media USB, not HD Audio. See the
+[mini PC instructions](https://github.com/OpenHATOS/hatos/blob/main/docs/x86-mini-pc.md#native-hd-audio)
+for the microphone check and optional HTTP checkpoint.
+
 ## Sound on the Linux fallback (verified 2026-12-11)
 
 A kernel built with `config/x86-sound.config` loads both codecs:
