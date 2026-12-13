@@ -118,6 +118,24 @@ The built-in `CONFIG_CMDLINE` must not set `hatos.target`: the iPXE script sets
 `scripts/build-x86-netboot.sh` applies `config/x86-wifi.config` and embeds the
 vendored firmware.
 
+## CPU count and parallelism
+
+In COSMIC Terminal, compare `nproc` with `/bin/hatos-cosmic-probe --cpus`.
+The first reports the CPU affinity count. The second runs CPU-bound pthreads
+and counts distinct hardware APIC IDs. The four-vCPU QEMU test checks both,
+and the installed image smoke waits for the actual password field on both
+NVMe slots.
+
+The Rust kernel uses UEFI MP Services to find healthy, enabled processors
+and a local APIC timer for preemption. If a processor times out at startup,
+the kernel continues with those already online. Threads from one process can run in parallel.
+The boot CPU serializes kernel work and switches between processes.
+
+The RAM-only Ryzen 5 5600U boot reported 12 CPUs online. After USB login,
+COSMIC Terminal showed `nproc` = 12 and the workload observed all 12 APIC
+IDs. COSMIC Text Editor also accepted keyboard input. This did not replace
+the kernel on the installed NVMe system.
+
 ## Native HD Audio
 
 `just smoke-x86-rust-hda` checks the complete 750 Hz stereo tone sent through
@@ -125,9 +143,13 @@ vendored firmware.
 the same 48 kHz S16LE interface as VirtIO sound, including exclusive open,
 short writes and close-time drain. It handles direct stereo routes, not
 USB audio or recording.
+The smoke test also checks that a two-second pause without syscalls does
+not replay buffered audio, even when the pause splits a stereo frame.
 
 The first mini PC test fetched the EFI, but the screen stayed black. The
 48-second Flint recording had no tone and the C920 was disconnected.
+The next RAM-only COSMIC boot found codec `1002:aa01` but reported no
+HDMI sink on pin 3. The other controller had no codecs.
 Neither controller playback nor audible output is confirmed on this PC.
 The front jack is C-Media USB, not HD Audio. See the
 [mini PC instructions](https://github.com/OpenHATOS/hatos/blob/main/docs/x86-mini-pc.md#native-hd-audio)
@@ -491,7 +513,8 @@ musl cannot `dlopen` the Wayland libraries. It needs musl's `libc.so`,
   and cargo sets timestamps. `kernel-core` ext4 and the AArch64 dispatcher
   already have these operations
   ([#410](https://github.com/OpenHATOS/hatos/issues/410)).
-- The kernel uses one CPU, so builds run one job at a time.
+- The initial build test used one CPU. The scheduler now runs sibling
+  threads concurrently but still serializes processes.
 
 **Payload gaps.** There is no CA bundle (`/etc/ssl/certs/ca-certificates.crt`),
 nothing copies the DHCP DNS server into `/etc/resolv.conf`, and there is no
