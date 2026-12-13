@@ -256,8 +256,12 @@ test checked the data filesystem and the owner of `/home/cosmic`.
 The installed EFI expects namespace 1 on the first NVMe controller. Both
 system slots start with the same files. `/home` and `/var` use the data
 partition. By default, GPT attribute 48 selects the root. If you provision
-a release key and bench URL at install time, two boot records select the
-confirmed system or a one-boot trial instead.
+a release public key at install time, two boot records select the confirmed
+system or a one-boot trial instead. The key alone selects the signed HTTPS
+channel. Adding a private bench URL selects direct HTTP instead. Do not
+publish a bench image or the private installer. The [NVMe publishing
+procedure](https://github.com/OpenHATOS/hatos/blob/main/docs/x86-mini-pc.md#publish-an-nvme-release)
+keeps machine-specific files on the shared data partition.
 
 [Signed NVMe updates](https://github.com/OpenHATOS/hatos/blob/main/docs/x86-mini-pc.md#signed-nvme-updates)
 replace the inactive root, not the EFI binary. `just smoke-x86-update`
@@ -266,8 +270,9 @@ a newer B across a further boot. Reset a stalled trial manually: there is
 no hardware watchdog. On the mini PC, A downloaded and verified generation
 389 over Ethernet. The next disk boot consumed the trial and confirmed B.
 COSMIC Terminal on B read back the home file saved on A. To check for
-a newer release, replace the served bundle and restart the confirmed
-system. The service checks once per boot, not on a timer.
+a newer release, update the channel or replace the bench bundle and restart
+the confirmed system. The service checks once per boot, not on a timer.
+The generation 389 measurement used the private bench, not R2.
 
 The mini PC cancelled with USB Escape, then installed on a separate iPXE
 boot. Aptio put four network entries before HATOS after power-off despite

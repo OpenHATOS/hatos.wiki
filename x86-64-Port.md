@@ -119,9 +119,10 @@ The build guide shows how to create the data image.
 Tuido started its service and read back a saved todo after reboot. RustyWX
 rendered its radar controls in an offline guest using the desktop memory profile, which was 20 GiB at the time.
 
-The [mini PC bench updater](https://github.com/OpenHATOS/hatos/blob/main/docs/x86-mini-pc.md#signed-nvme-updates)
-updates the inactive NVMe system slot under a fixed Rust EFI kernel. QEMU
-tested rollback on reset and the mini PC confirmed a signed trial.
+The [mini PC updater](https://github.com/OpenHATOS/hatos/blob/main/docs/x86-mini-pc.md#signed-nvme-updates)
+updates the inactive NVMe system slot under a fixed Rust EFI kernel. It
+supports a signed HTTPS channel and an explicit private bench URL. On the
+bench, QEMU tested rollback on reset and the mini PC confirmed a signed trial.
 Updating the EFI and root together and qualifying physical Hat Rack systems
 remain separate work. [Hat Rack RFC](Hat-Rack-RFC) · [Signed x86-64 updates #372](https://github.com/OpenHATOS/hatos/issues/372) · [Physical qualification #369](https://github.com/OpenHATOS/hatos/issues/369)
 
