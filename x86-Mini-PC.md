@@ -75,7 +75,16 @@ Alpine's BusyBox, so use `/proc`, `/sys` and `ip -4 a`.
 COSMIC also runs on this machine on the HATOS Rust kernel. See
 [COSMIC on the HATOS Rust kernel](#cosmic-on-the-hatos-rust-kernel-verified-2026-12-10).
 
-## Wi-Fi on the Linux fallback (verified 2026-12-11)
+## Wi-Fi on the Linux fallback
+
+`just build-x86-cosmic-wifi` builds a Linux RAM boot with a sealed network
+configuration, `iw`, `wpa_supplicant` and a supervised DHCP client. See
+[provisioning and the wireless-only marker check](https://github.com/OpenHATOS/hatos/blob/main/docs/x86-mini-pc.md#provision-a-cosmic-wi-fi-ram-boot).
+On 2026-12-13 the mini PC joined automatically after USB unlock. With both
+Ethernet links down, it fetched and returned a fresh marker from its Wi-Fi
+lease, and HDMI showed the COSMIC greeter. The Rust NVMe desktop does not
+yet drive the RTL8821CE. The manual test below used a separate userspace
+overlay on 2026-12-11.
 
 The RTL8821CE is `0000:03:00.0`, `10ec:c821`. A Linux fallback kernel built with
 `config/x86-wifi.config` loads the driver and firmware:
