@@ -2,7 +2,7 @@
 
 [Wiki home](Home) · Related: [kernel and image build](https://github.com/OpenHATOS/hatos/blob/main/docs/kernel-build.md), [testing](https://github.com/OpenHATOS/hatos/blob/main/docs/testing.md)
 
-> **Source and status.** Installed boot and persistence results: [PR #425](https://github.com/OpenHATOS/hatos/pull/425), merged as [`c7990a1`](https://github.com/OpenHATOS/hatos/blob/c7990a1/docs/x86-mini-pc.md). Last updated 2026-12-12. NIC MAC addresses are partly masked (`xx`) and the relay's Zigbee address is omitted.
+> **Source and status.** Installed boot and persistence results: [PR #425](https://github.com/OpenHATOS/hatos/pull/425), merged as [`c7990a1`](https://github.com/OpenHATOS/hatos/blob/c7990a1/docs/x86-mini-pc.md). Installed SSH and pointer results: [PR #435](https://github.com/OpenHATOS/hatos/pull/435), merged as [`89f4fd0`](https://github.com/OpenHATOS/hatos/blob/89f4fd0/docs/x86-mini-pc.md). Last updated 2026-12-15. NIC MAC addresses are partly masked (`xx`) and the relay's Zigbee address is omitted.
 
 This page records the physical x86-64 machine used to test HATOS on real
 hardware, how it is wired, and what has and has not been verified. Facts are
@@ -294,6 +294,23 @@ saved a second line to a file in `/home/cosmic`. After a cold power cycle,
 HDMI showed `hatos-system-a` mounted read-only, `/data` mounted and an
 Ethernet lease. No new PXE request appeared. On the second login both
 lines reopened in Text Editor. Allow [several minutes for login](https://github.com/OpenHATOS/hatos/issues/424).
+
+On 2026-12-14 the mini PC was reinstalled from NVMe with two fixes
+([PR #435](https://github.com/OpenHATOS/hatos/pull/435)). Before them,
+`sshd.service` exited at every boot because the kernel refused
+`SO_REUSEADDR`, and COSMIC ignored the USB pointer because the input
+classifier skipped `Handlers=event1`. After the reinstall, SSH key login as
+`hatos` worked over Ethernet (Verified). The injector moved the pointer at
+the greeter and in the logged-in session, and a click on the panel clock
+opened the calendar (Verified on the Flint capture). A click on
+**Applications** removed that panel button and opened no launcher
+([#434](https://github.com/OpenHATOS/hatos/issues/434)). The installed payload
+is a copy of the 2026-12-10 build; a fresh payload build stopped before the
+greeter ([#433](https://github.com/OpenHATOS/hatos/issues/433)).
+
+Disk boot is faster than iPXE. Resetting the injector about 20 seconds after
+power-on once froze the machine on the firmware logo. The next power cycle,
+without that reset, booted normally.
 
 ## Limits and cautions
 
