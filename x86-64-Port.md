@@ -8,6 +8,8 @@ The [optional COSMIC desktop plan](COSMIC-on-Ryzen) builds on the Linux lane and
 under QEMU/KVM with software rendering, SSH, USB input and clean
 shutdown. See the [graphical spike results](#linux-737-graphical-qemukvm-spike).
 
+Run `just smoke-x86-abi` to compare the same archive on Linux 7.3.7 and the Rust kernel in QEMU. The [x86-64 compatibility matrix and release procedure](https://github.com/OpenHATOS/hatos/blob/main/docs/x86-linux-abi.md) record six matching cases out of twelve in the first comparison, including three stock programs. Hardware qualification and Pi regression tests remain separate.
+
 Start with **HATOS userspace on upstream x86-64 Linux** in a remote QEMU/KVM
 guest. Use the same userspace image to bring up a separate **bare-metal HATOS
 Rust kernel** on virtual PC hardware. Test Kudzu's native peripherals last, on
