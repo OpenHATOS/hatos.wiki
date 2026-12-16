@@ -394,9 +394,13 @@ PID 1 and checks a serial result and a zero exit. The fixture checks the
 first byte of an anonymous mapping, writes to it and reads the result back.
 The smoke leaves a per-run serial log under `build/x86-rust-kernel/`.
 
-Stock HATOS PID 1 and the desktop remain follow-up work. The smoke
-checks the fixture under the kernel merged in PR #304. Further startup
-diagnostics and the procfs prototype are recorded in the port issue.
+The kernel saves the ACPI root pointer before exiting UEFI boot services.
+The OVMF smoke checks for a nonzero address after the page-table switch.
+This tests the handoff only. It does not check ACPI table contents or
+device discovery. See the [kernel boot guide](https://github.com/OpenHATOS/hatos/blob/12f80a6b79251502c71c3e4c91f445276f516be0/docs/kernel-build.md#experimental-x86-64-rust-kernel).
+
+For stock HATOS PID 1, run `just smoke-x86-rust-desktop`. The QEMU smoke
+boots to the launcher, opens Notes and checks keyboard input.
 
 [PR #304](https://github.com/OpenHATOS/hatos/pull/304) ·
 [Kernel port #185](https://github.com/OpenHATOS/hatos/issues/185) ·
