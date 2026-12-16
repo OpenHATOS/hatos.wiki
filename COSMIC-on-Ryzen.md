@@ -73,6 +73,8 @@ Follow the [VM build and launch instructions](https://github.com/OpenHATOS/hatos
 test. The image stores the test home directory in RAM. The Ryzen bench
 and the upstream Linux profile are tracked in [issue #300](https://github.com/OpenHATOS/hatos/issues/300).
 
+The [persistent COSMIC data VM](https://github.com/OpenHATOS/hatos/blob/main/docs/kernel-build.md#cargo-in-the-cosmic-data-vm) includes the CA bundle, musl linker files and Cargo configuration. Use `--network` for user-mode VirtIO Ethernet. A host-built dynamic Rust program ran in QEMU. Installing the Rust toolchain in the guest is separate work. When reusing an Alpine payload, check that `test -s "$payload/etc/ssl/certs/ca-certificates.crt"` succeeds. The preserved COSMIC 1.0.15 export already includes this file.
+
 ## References
 
 - [System76 COSMIC desktop source and components](https://github.com/pop-os/cosmic-epoch)
