@@ -12,6 +12,8 @@ publisher's Ed25519 public key. Follow the repository's flashing and data
 restore procedure. Set up persistent SSH credentials, connect wired Ethernet,
 and set the Pi's UTC clock before using HTTPS. [Card provisioning and data restore](https://github.com/OpenHATOS/hatos/blob/main/docs/storage.md#the-ab-ab1-layout)
 
+On cold boots the [offline clock service](https://github.com/OpenHATOS/hatos/blob/main/docs/services.md#offline-wall-time) restores a lower bound from the shared data partition. Verify UTC before checking for updates because the Pi cannot count time while powered off.
+
 ## Update and recover
 
 Run these commands on the Pi in order. Reconnect after `trial` and confirm
