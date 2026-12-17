@@ -539,11 +539,20 @@ musl cannot `dlopen` the Wayland libraries. It needs musl's `libc.so`,
   file reads the whole file into private memory, so each rustc start copies
   the 372 MB of libraries from disk. A writable `MAP_SHARED` file mapping is
   rejected ([#409](https://github.com/OpenHATOS/hatos/issues/409)).
-- `link`/`linkat`, `symlink`/`symlinkat`, `utimensat` and `umask` are missing.
-  rustc hard-links object files, rustup installs its proxies with links,
-  and cargo sets timestamps. `kernel-core` ext4 and the AArch64 dispatcher
-  already have these operations
+- The x86-64 Rust kernel supports `link`/`linkat` for rustc object files,
+  `symlink`/`symlinkat` for rustup proxies, `utimensat` (including the
+  descriptor form used by `futimens`) for Cargo fingerprints and `umask`
+  for file creation on MemFs and ext4
   ([#410](https://github.com/OpenHATOS/hatos/issues/410)).
+  Hard links must stay on one mount. `linkat` supports `AT_SYMLINK_FOLLOW`
+  but does not accept `AT_EMPTY_PATH`. `sendfile`, `copy_file_range` and
+  `fallocate` return `ENOSYS`. Callers need a conventional I/O fallback.
+  The stack and descriptor limits can be queried with `prlimit64`.
+  Other resource classes return `EINVAL`.
+  Hard-link aliases can miss parent-directory modification notifications
+  ([#498](https://github.com/OpenHATOS/hatos/issues/498)), and a device alias
+  in another directory can fail to open after its original name is removed
+  ([#499](https://github.com/OpenHATOS/hatos/issues/499)).
 - The initial build test used one CPU. The scheduler now runs sibling
   threads concurrently but still serializes processes.
 
