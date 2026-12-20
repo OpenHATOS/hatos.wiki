@@ -370,9 +370,12 @@ overflowed into the GDT ([#590](https://github.com/OpenHATOS/hatos/issues/590),
 With a 64 KiB stack, `just smoke-x86-installer` passed all five cases. The
 mini PC was then reinstalled from the checked installer. It booted from NVMe
 to the COSMIC greeter, and a cold power cycle reached the greeter again with
-no reset (Verified). Not yet verified on the device: the previous boot's log
-and its forwarding to the LAN receiver. The forwarder merged in PR #593 with unit
-tests, but it has not run on the device. The [mini PC runbook](https://github.com/OpenHATOS/hatos/blob/main/docs/x86-mini-pc.md#live-installer)
+no reset (Verified). A second reinstall carried the receiver settings (PR #593 forwarder,
+PR #596 build fix, merged as `f17a1ae`). The mini PC logged in at the COSMIC greeter, with the
+panel appearing about eight minutes after login. After a forced power cycle it returned to the
+greeter with no reset loop, and the previous boot's log (13 records) reached the LAN receiver
+(Verified). `otel-collector.service` still reports a journal export error on the device
+([#595](https://github.com/OpenHATOS/hatos/issues/595)). The [mini PC runbook](https://github.com/OpenHATOS/hatos/blob/main/docs/x86-mini-pc.md#live-installer)
 has the details.
 
 ## Limits and cautions
