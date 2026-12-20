@@ -371,7 +371,8 @@ With a 64 KiB stack, `just smoke-x86-installer` passed all five cases. The
 mini PC was then reinstalled from the checked installer. It booted from NVMe
 to the COSMIC greeter, and a cold power cycle reached the greeter again with
 no reset (Verified). Not yet verified on the device: the previous boot's log
-and its forwarding to the LAN receiver. The [mini PC runbook](https://github.com/OpenHATOS/hatos/blob/main/docs/x86-mini-pc.md#live-installer)
+and its forwarding to the LAN receiver. The forwarder merged in PR #593 with unit
+tests, but it has not run on the device. The [mini PC runbook](https://github.com/OpenHATOS/hatos/blob/main/docs/x86-mini-pc.md#live-installer)
 has the details.
 
 ## Limits and cautions
