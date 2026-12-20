@@ -363,6 +363,17 @@ Disk boot is faster than iPXE. Resetting the injector about 20 seconds after
 power-on once froze the machine on the firmware logo. The next power cycle,
 without that reset, booted normally.
 
+On 2026-12-20 the installed system reset during the `nproc` `execve` that
+`cosmic-probe` runs. The cause was a 32 KiB per-CPU kernel stack that
+overflowed into the GDT ([#590](https://github.com/OpenHATOS/hatos/issues/590),
+[PR #591](https://github.com/OpenHATOS/hatos/pull/591), merged as `3f2460c`).
+With a 64 KiB stack, `just smoke-x86-installer` passed all five cases. The
+mini PC was then reinstalled from the checked installer. It booted from NVMe
+to the COSMIC greeter, and a cold power cycle reached the greeter again with
+no reset (Verified). Not yet verified on the device: the previous boot's log
+and its forwarding to the LAN receiver. The [mini PC runbook](https://github.com/OpenHATOS/hatos/blob/main/docs/x86-mini-pc.md#live-installer)
+has the details.
+
 ## Limits and cautions
 
 - Boot messages appear on HDMI until the desktop presents its first frame.

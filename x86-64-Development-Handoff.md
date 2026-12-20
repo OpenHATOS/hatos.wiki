@@ -17,6 +17,9 @@ confirmation, cancellation and NVMe boot on the mini PC. Terminal and Text
 Editor ran on the installed Rust kernel. A file saved in the editor
 survived a cold boot. Put NVMe first in Aptio's fixed device priorities. QEMU
 booted both read-only slots with no NIC and checked persistent home ownership.
+On December 20 the reinstall after the 64 KiB kernel stack fix
+([#590](https://github.com/OpenHATOS/hatos/issues/590)) reached the greeter from
+NVMe on the first boot and again after a cold power cycle, with no reset loop.
 
 ## Build and test the VM
 
