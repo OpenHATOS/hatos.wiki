@@ -378,6 +378,11 @@ greeter with no reset loop, and the previous boot's log (13 records) reached the
 ([#595](https://github.com/OpenHATOS/hatos/issues/595)). The [mini PC runbook](https://github.com/OpenHATOS/hatos/blob/main/docs/x86-mini-pc.md#live-installer)
 has the details.
 
+With a COSMIC session running, SSH remote commands used to crash the guest shell because the kernel
+ran out of process slots ([#597](https://github.com/OpenHATOS/hatos/issues/597)). The COSMIC profile now
+allows 128 process slots and 1,024 queued tasks, and `uname -a` over SSH worked on the mini PC at 3, 6
+and 9 minutes after login (Verified).
+
 ## Limits and cautions
 
 - Boot messages appear on HDMI until the desktop presents its first frame.
