@@ -2,7 +2,7 @@
 
 [Wiki home](Home) · Related: [kernel and image build](https://github.com/OpenHATOS/hatos/blob/main/docs/kernel-build.md), [testing](https://github.com/OpenHATOS/hatos/blob/main/docs/testing.md)
 
-> **Source and status.** Installed boot and persistence results: [PR #425](https://github.com/OpenHATOS/hatos/pull/425), merged as [`c7990a1`](https://github.com/OpenHATOS/hatos/blob/c7990a1/docs/x86-mini-pc.md). Installed SSH and pointer results: [PR #435](https://github.com/OpenHATOS/hatos/pull/435), merged as [`89f4fd0`](https://github.com/OpenHATOS/hatos/blob/89f4fd0/docs/x86-mini-pc.md). Last updated 2026-12-15. NIC MAC addresses are partly masked (`xx`) and the relay's Zigbee address is omitted.
+> **Source and status.** Installed boot and persistence results: [PR #425](https://github.com/OpenHATOS/hatos/pull/425), merged as [`c7990a1`](https://github.com/OpenHATOS/hatos/blob/c7990a1/docs/x86-mini-pc.md). Installed SSH and pointer results: [PR #435](https://github.com/OpenHATOS/hatos/pull/435), merged as [`89f4fd0`](https://github.com/OpenHATOS/hatos/blob/89f4fd0/docs/x86-mini-pc.md). PXE netboot and `modules=igc` notes: [PR #557](https://github.com/OpenHATOS/hatos/pull/557), merged as [`68ac728`](https://github.com/OpenHATOS/hatos/blob/68ac728/docs/x86-mini-pc.md). Last updated 2026-12-21. NIC MAC addresses are partly masked (`xx`) and the relay's Zigbee address is omitted.
 
 This page records the physical x86-64 machine used to test HATOS on real
 hardware, how it is wired, and what has and has not been verified. Facts are
@@ -27,7 +27,8 @@ stated.
 
 The machine boots Linux 7.3.7 (Alpine netboot) to a root shell with working
 Ethernet, NVMe and USB (Verified). `lsblk`, `lsusb` and `ip -br` are not in
-Alpine's BusyBox, so use `/proc`, `/sys` and `ip -4 a`.
+Alpine's BusyBox, so use `/proc`, `/sys` and `ip -4 a`, or install `usbutils`
+with `apk add`.
 
 ## Wiring and control from Kudzu
 
@@ -63,11 +64,41 @@ Alpine's BusyBox, so use `/proc`, `/sys` and `ip -4 a`.
    open). It serves `boot.ipxe` and the images. Swap the active image by editing
    `boot.ipxe`.
 
+**Bench attempt, 2026-12-18 (verified after Ethernet reconnected).** Relay
+power-on alone boots the installed NVMe system to the COSMIC greeter with the
+default NVMe-first order; select a one-time PXE entry to netboot. An earlier
+attempt returned to the menu because the Ethernet link was down: both Realtek
+and Intel UEFI PXE IPv4 reported `Checking Media Presence... No Media Present`,
+and the switch port had no link. After the Ethernet cable was reconnected, UEFI
+PXE IPv4 Intel booted Alpine 3.25 and leased `192.168.1.148/24`.
+
+Boot-menu findings, verified on the Flint:
+
+- `F7` pressed repeatedly after a relay power cycle opens the AMI boot menu
+  (`Entering Boot Menu...`). Entries, top to bottom: `HATOS (512GB SSD)`,
+  `UEFI: PXE IPv4 Realtek PCIe GBE`, `UEFI: PXE IPv6 Realtek PCIe GBE`,
+  `UEFI: PXE IPv4 Intel(R) Ethernet Controller I225-V`, the matching IPv6
+  entry, and `Enter Setup`. The highlight starts on HATOS.
+- From HATOS, three `KEY down` presses select `UEFI: PXE IPv4 Intel(R)
+  Ethernet Controller I225-V`; Enter boots it. Single keys can be dropped
+  (`ERR usb not configured`, `ERR usb write timeout`), so confirm the highlight
+  on the Flint capture before pressing Enter.
+- Enter with HATOS highlighted boots the installed NVMe system to the COSMIC
+  greeter.
+
+**Alpine netboot gotcha:** the Alpine initramfs does not load the Intel I225-V
+driver by default and its DHCP step sees only the Realtek NIC, whose link is
+down. Add `modules=igc` to the kernel command line so the Intel driver loads;
+`ip=dhcp` then selects the interface whose link is up.
+
+The mini PC was left powered off, as found (Flint `No signal found!`). The
+`boot.ipxe` script was restored to its previous content.
+
 ## What has booted
 
 | Image | Result |
 | --- | --- |
-| Alpine 3.25 netboot (`vmlinuz-lts`, `initramfs-lts`, `modloop-lts`) | Booted to a `root` login with working network (Verified). |
+| Alpine 3.25 netboot (`vmlinuz-lts`, `initramfs-lts`, `modloop-lts`, with `modules=igc`) | Booted to a `root` login with working network over the Intel I225-V (`192.168.1.148`) (Verified 2026-12-18). |
 | `hatos-kernel-x86.efi` (Rust x86-64 kernel, [issue 185](https://github.com/OpenHATOS/hatos/issues/185)) | iPXE downloaded and started it. It prints only to COM1, so the screen showed nothing; the machine neither reset nor produced visible output (outcome Not verified). |
 | `build/x86-linux/boot.efi` (Linux with the QEMU config) | Booted; `simpledrm` and the framebuffer console printed the kernel log. It stalled waiting for a root disk because that config has no NVMe or NIC drivers (Verified). |
 | `build/x86-netboot/hatos-netboot.efi` | Built with `scripts/build-x86-netboot.sh` (Linux 7.3.7 fallback kernel plus the full HATOS root as an initramfs, with NVMe, `r8169`, `e1000e` and `igc` drivers). Fetched over HTTP at 05:04:16 and **booted to the HATOS launcher** ("Applications": Console, System Monitor, Notes, Uptime Clock, Files, About) on the Flint capture (Verified). This is HATOS's own compositor and launcher, not COSMIC. |
