@@ -36,6 +36,27 @@ verified today:
   service units currently launch as `UID = 0`); pure-Rust `ext4` + `jbd2`
   journaling/recovery, SD-card root boot, and `hatos-image` disk tooling.
 
+### Known POSIX and freedesktop.org gaps
+
+HATOS does not claim POSIX or freedesktop.org conformance. The README
+[Limits](https://github.com/OpenHATOS/hatos/blob/main/README.md#%EF%B8%8F-limits)
+section is the current list; work is tracked in
+[#475](https://github.com/OpenHATOS/hatos/issues/475).
+
+- **Shell and utilities:** 86 of the 155 POSIX.1-2024 utilities are not
+  provided, including `sh`, `awk`, `sed`, `grep`, `find` and `ps`
+  ([inventory](https://github.com/OpenHATOS/hatos/blob/main/docs/posix-utilities.md),
+  [#644](https://github.com/OpenHATOS/hatos/issues/644),
+  [#89](https://github.com/OpenHATOS/hatos/issues/89)).
+- **Desktop services:** the native HATOS session has no D-Bus service
+  ([#645](https://github.com/OpenHATOS/hatos/issues/645)), and no MIME
+  associations, `xdg-open`, autostart, trash, notifications, secret storage,
+  privilege authorization or seat management
+  ([#646](https://github.com/OpenHATOS/hatos/issues/646)).
+- **Base services:** locales, manual pages, `cron`/`at`, console user login and
+  `ptrace` are not provided
+  ([#647](https://github.com/OpenHATOS/hatos/issues/647)).
+
 ---
 
 ## 1. OS Interface, ABI, and Portability Standards
